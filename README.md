@@ -19,16 +19,21 @@
 ## 继续开发
 
 1. 用 Codex 打开解压后的 SLG-FourWaves-1220 根目录，先读 AGENTS.md 与 Camp388/第一关说明.md。docs/Level1-v0.7.md 为历史资料。
-2. 在 Cocos Creator 3.8.8 导入已有工程 Camp388，等待首次导入完成，打开 assets/Main.scene 并预览。场景在运行时生成。缓存、编辑器个人设置和 Git 历史已排除。
-3. 需要更新独立试玩时，选择 Web Mobile 构建，入口为 db://assets/Main.scene，随后将 Camp388/build/web-mobile 整个目录替换到 Preview/web-mobile。改动源码不会自动更新独立试玩。
+2. 用 Cocos Creator 3.8.8 打开 Camp388。完整试玩从 `assets/Story.scene` 开始。单独调试战斗时打开 `assets/Battle.scene`，在 Camp 的 LayoutPreview 组件选择第一关或第二关，保存后从当前场景预览。正常剧情会按进度进入对应关卡。详细步骤见 [场景编辑说明](Camp388/场景编辑说明.md)。
+3. 更新独立试玩时选择 Web Mobile，勾选两个场景，初始场景设为 `db://assets/Story.scene`。命令行构建可使用 [build-web-mobile.json](Camp388/build-web-mobile.json) 中的双场景配置。构建完成后将 Camp388/build/web-mobile 整个目录替换到 Preview/web-mobile。改动源码不会自动更新独立试玩。
 
 | Camp388/assets/scripts | 用途 |
 | --- | --- |
+| LayoutPreview.ts、CampSurface.ts、CampGeometry.ts | 编辑器预览切换、内城分层网格 |
+| StoryManager.ts、StoryStage.ts、StoryHUD.ts、StoryBoard.ts | 内城、序章、关间剧情、救援和返城升级 |
+| BattleManager.ts、BattleStage.ts、BattleHUD.ts、BattleBoard.ts | 两关战场、战斗操作、教学与胜负结算。地图在 assets/prefabs/Level01.prefab 和 Level02.prefab |
+| Camp.ts、GameSession.ts、GameAudio.ts | 场景切换、触控、进度和声音衔接 |
+| Overlays.ts、PanelArt.ts、BoardView.ts | 对话、操作面板、矢量底板及共用绘制逻辑 |
 | First.ts | 第一关波次、兵力、经济、射击和胜负，模拟频率 30 Hz |
 | FirstView.ts | 地块翻面、图标、倒计时、预警和血条 |
 | Stage.ts、Poses.ts | 资源加载、正交相机、角色与动作采样 |
-| BrickFX.ts、Camp.ts | 枪火与绿色积木碎片、声音、输入和立绘 |
-| Campaign.ts、Board.ts | 序章、剧情衔接和第二关，流程到 N-24 |
+| BrickFX.ts | 枪火与绿色积木碎片 |
+| Campaign.ts、Board.ts | 主线进度、场景判断和 GM 跳转 |
 
 项目使用 assets/resources/Art 下的 26 个 FBX 源资源和配套导入配置，第一关步兵营使用 RifleCamp，炮塔使用 Turret。HeroA 使用独立人物和武器网格，Dialogue 包含军官、步兵和英雄 A 三张立绘，FX 包含 BrickCombat.effect 和两个特效预制体。动作采样数据在 Poses.ts。第二关使用独立物资和自动进攻规则，详见第一关说明。
 
@@ -44,7 +49,8 @@ node economy-test.cjs
 node patrol-test.cjs
 node assault-test.cjs
 node zombie-test.cjs
+node scene-test.cjs
 node preview.cjs
 ```
 
-分别覆盖撤离与关门、物资与教学、连续进攻与重建、剧情推进到 N-24。最后一项生成的 Legacy-2D.html 仅用于逻辑调试。正式 3D 试玩使用 Preview。
+覆盖撤离与关门、物资与教学、连续进攻与重建、场景绑定、剧情推进到 N-24 和返城升级。最后一项生成的 Legacy-2D.html 仅用于逻辑调试。正式 3D 试玩使用 Preview。

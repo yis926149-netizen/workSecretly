@@ -3,9 +3,9 @@
 const edges=[[0,1],[1,0],[1,-1],[0,-1],[-1,0],[-1,1]]
 const prices=[0,50,60,80,25]
 const titles=['主堡','物资点','兵营','炮台','问号地块','空地']
-                              
-                                                 
-                                       
+
+
+
 const wave             =['normal','mini','normal','brute','normal','mini','normal','mini','brute','normal']
 const vitality={mini:.5,normal:1,brute:1.75}
 function zombie(index       ,x       ,y       ,base       ){
@@ -18,11 +18,11 @@ function unit(role     ,x       ,y       ){
  const max={hq:100,officer:500,soldier:20,gun:40,zombie:30}[role]
  return {role,kind:"normal"              ,x,y,max,hp:max,yaw:0,next:0,flash:0,shot:0,walking:false,speed:0,burst:false,pending:0,stun:0,kickX:0,kickY:0,trail:max,lane:0}
 }
-                                    
-                                                                                                                                    
+
+
 function dist(a      ,b      ){return Math.hypot(a.x-b.x,a.y-b.y)}
 function closest(a      ,list          ,range       ){
- let result                  
+ let result
  for(const b of list){
   const d=dist(a,b)
   if(b.hp>0&&d<=range){result=b;range=d}
@@ -44,6 +44,7 @@ class First {
   this.lesson++;this.lessonTime=0
  }
  get reinforcements(){return this.won&&this.kills<this.total}
+ lost=false; protectHQ=true
  victoryTime=0
  sfx=(kind                                                            )=>{}
 
@@ -95,7 +96,7 @@ class First {
  get step(){if(this.assault)return 6;if(this.teaching)return this.actionIndex<0?0:2*this.actionIndex+1;return this.frame>=450||this.purchases>=3?6:Math.max(this.purchases*2,Math.min(Math.floor(this.frame/75),this.purchases*2+1))}
  get focus(){return this.step%2?this.guide[(this.step-1)/2]:undefined}
  buy(p     ){
-  if(this.locked||this.won||this.tiles.indexOf(p)<0||p.seen<0||p.built||p.finish||this.step<6&&this.focus!==p)return
+  if(this.locked||this.won||this.lost||this.tiles.indexOf(p)<0||p.seen<0||p.built||p.finish||this.step<6&&this.focus!==p)return
   const cost=prices[p.kind]
   if(this.stock<cost){this.message=titles[p.kind]+'还差 '+(cost-this.stock)+' 物资';this.until=this.frame+30;return}
   // Roll only after validation. A destroyed turret retains its normal rebuild cost.
@@ -167,7 +168,7 @@ class First {
  hit(b        ,amount       ,from       ,heavy=false,officer=false){
   if(!b.hp)return
   b.trail=b.flash+6>this.frame?b.trail:b.hp
-  b.hp=Math.max(b===this.officer||b===this.hq?1:0,b.hp-amount)
+  b.hp=Math.max(b===this.officer||(b===this.hq&&(this.protectHQ||this.teaching||this.locked))?1:0,b.hp-amount)
   b.flash=this.frame+5
   if(b===this.base){
    if(this.assault&&b.hp>0)this.reinforceBase()
@@ -188,7 +189,7 @@ class First {
   this.debris.push({body:b,end:this.frame+24})
   if(b.role==='zombie'){this.stock+=5;this.kills++}
   if(b.role==='gun'){
-   const p=this.tiles.find(t=>t.gun===b) 
+   const p=this.tiles.find(t=>t.gun===b)
    p.gun=undefined;p.built=false;p.finish=0;this.sound(66)
   }
  }
@@ -274,7 +275,7 @@ class First {
   this.debris=this.debris.filter(d=>d.end>this.frame)
  }
  tick(dt       ){
-  if(this.won){this.victoryTime+=dt;return}
+  if(this.won||this.lost){this.victoryTime+=dt;return}
   if(this.locked){
    this.panTime+=dt
    if(this.panTime>=1.6&&this.briefing!=='objective'){
@@ -304,6 +305,7 @@ class First {
    }
    if(this.frame%30===0)this.stock+=this.rate
    if(!this.preparing)this.fight()
+   if(!this.hq.hp&&(!this.assault||this.base.hp>0)){this.lost=true;this.sound(130);return}
    if(this.assault&&this.base.hp>0)this.tickReinforcements()
    if(this.assault?this.base.hp<=0:this.frame>=2700||this.step===6&&this.kills>=this.total){
     this.enemies=[];this.shots=[];this.effects=[];this.won=true;this.sound(960)
@@ -428,8 +430,8 @@ class Campaign {
  }
  swarm                                =[]
  soldiers                                 =[]
- level      
- assault      
+ level
+ assault
  tone=(hz       )=>{}
  // Gate center is the north edge of the (1,-1) hex.
  get introTime(){return this.n===1?this.time:8}
@@ -484,7 +486,7 @@ class Campaign {
    this.soldiers=[{x:0,y:-78.38,yaw:160},{x:96,y:-39.19,yaw:160}]
    this.approach()
   }
-  if(n===4){this.level=new First();this.level.lesson=0;this.level.sound=this.tone;this.tone(290)}
+  if(n===4){this.level=new First();this.level.protectHQ=false;this.level.lesson=0;this.level.sound=this.tone;this.tone(290)}
   if(n===17)this.rescue=-1
   this.n=n;this.time=0;this.ttl=0;}
  advance(){
@@ -496,7 +498,7 @@ class Campaign {
   const n=this.n
   if(n===17&&this.rescue<5.9)return
   if(n===16){
-   this.assault=new First(true);this.assault.sound=this.tone
+   this.assault=new First(true);this.assault.protectHQ=false;this.assault.sound=this.tone
    this.fight=2;this.time=0;this.tone(290)
    return
   }
@@ -578,305 +580,31 @@ class Campaign {
 }
 const UNIT_SCALE = 0.75 * 1.5
 
+const actions={Continue:'点击继续 ▶',Attack:'点击双剑，突破包围',Return:'返回主堡 ▶',Start:'开始防守 ▶',Next:'下一步 ▶',Building:'建造中…',Wait:'等待物资',Focus:'点击光圈内的地块'}
 
-
-
-// V9 artwork is 940 x 390 with transparent margins. Keep text inside the three bands.
-function dialogue(g    ,name       ,message       ,action='',size=224,letters=Infinity){
- const role=name==='军官'?'Officer':name==='英雄 A'?'HeroA':name==='小兵'||name==='站岗士兵'?'Soldier':''
- if(!g.dialoguePanel?.(role,size))g.rect(24,995,672,235,'#ffedcd',10)
- const blue='#008fcc'
- g.label(68,1016,name,28,blue,0,true)
+function rowsFor(message       ){
  const rows=message.split('\n')
  if(rows.length===1&&message.length>21){
   let cut=21
   while(cut>1&&'，。？！、：'.includes(message[cut]))cut--
   rows.splice(0,1,message.slice(0,cut),message.slice(cut))
  }
+ return rows
+}
+
+function dialogue(g    ,name       ,message       ,key       ,action='',size=224,letters=Infinity,extra=''){
+ const role=name==='军官'?'Officer':name==='英雄 A'?'HeroA':name==='小兵'||name==='站岗士兵'?'Soldier':''
+ if(g.overlays?.dialogue?.(role,name,size,key,letters,action,extra))return
+ if(!g.dialoguePanel?.(role,size))g.rect(24,995,672,235,'#ffedcd',10)
+ const blue='#008fcc'
+ g.label(68,1016,name,28,blue,0,true)
+ const rows=rowsFor(message)
  rows.forEach((row,i)=>{
   const visible=row.slice(0,Math.max(0,letters))
   if(visible)g.label(68,rows.length===1?1108:1088+i*40,visible,27,'#674629',0,true)
   letters-=row.length
  })
- if(action)g.label(663,1204,action,26,blue,1,true)
-}
-
-const enemyArt={ normal:{model:'Zombie_Story',size:1,width:32},
- mini:{model:'ZombieMini',size:.5,width:22},
- brute:{model:'ZombieBrute',size:1.35,width:50}
-}
-function drawFirst(g    ,c         ,hits      ,dt       ){
- const second=c.fight===2,f=second?c.assault:c.level,s=typeof g.stage==='object'?g.stage:null,n=f.frame
- const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r)
- const L=(x,y,t,size=22,k='#fff6df')=>g.label(x,y,t,size,k)
- const line=(x,y,u,v,w,k)=>g.line(x,y,u,v,w,k)
- const visible=f.tiles.filter(p=>p.seen>=0)
- const projection=s?s.projection:1
- const row=78.38*projection,vertical=.70710678*projection
- const south=Math.max(...visible.map(p=>p.y))
- const fit=Math.min(1,354/(64+96*Math.max(...visible.map(p=>Math.abs(p.q)))),second?738/((south-f.base.y)*row):1)
- const pan=Math.min(1,f.panTime/1.6),ease=pan*pan*(3-2*pan)
- const look=f.briefing==='outbound'?ease:f.briefing==='objective'?1:f.briefing==='return'?1-ease:0
- const zoom=fit+(1.32-fit)*look
- const homeY=second?Math.min(852,992-south*row*fit):640
- const origin=homeY+(640-zoom*row*f.base.y-homeY)*look
- const X=p=>360+p.x*110.85125*zoom,Y=p=>origin+p.y*row*zoom
- const hex=(x,y,r,k)=>g.poly(edges.map((_,i)=>[x+r*Math.cos(i*Math.PI/3),y+vertical*r*Math.sin(i*Math.PI/3)]),k)
- const bar=(x,y,w,v,k,trail=v)=>{
-  R(x-w/2-2,y-2,w+4,9,'#202723',3)
-  if(trail>v)R(x-w/2,y,w*trail,5,'#ffedb0')
-  if(v)R(x-w/2,y,w*v,5,k)
- }
- const gold='#ffcf6a',mint='#91e3bc',dark='#182d30f5',pulse=Math.sin(n*.17)
- if(s){
-  s.buildingScale=s.battleScale;s.dt=f.won?0:dt;s.used.clear();s.camera.orthoHeight=640/45/zoom;s.frameMap(360,640+(origin-640)/zoom,true);s.put('Arena',0,0)
- }else R(0,0,720,1280,'#576c65')
- // Anchor the fog banks to viewport corners independently of map discovery.
- for(const sx of [-1,1])for(const sy of [-1,1]){
-  const bank=[[18,22,2.1],[119,13,1.65],[34,104,2],[95,135,1.35],[6,191,1.65],[58,211,1.08],[4,256,.92]]
-  bank.forEach(([u,v,r],i)=>{
-   const x=360+sx*(360-u),y=640+sy*(640-v)
-   const height=1.9+.06*Math.sin(n*.033+i+sx+sy)+i*.08
-   if(s)s.put('FogBrick',(x-360)/zoom,((y-origin+9*r)/zoom+height*s.elevation)/projection,r/zoom,60*i*sx,height)
-   else hex(x,y,52*r,'#dbe4e9')
-  })
- }
- // Tile glyphs use the same coordinate space as the tap regions.
- function glyph(x       ,y       ,k       ,r       ,ink       ){
-  const poly=(pts           )=>g.poly(pts.map(([a,b])=>[x+a*r,y+b*r]),ink)
-  const stroke=(a,b,c,d,w)=>line(x+a*r,y+b*r,x+c*r,y+d*r,w*r,ink)
-  if(k===1){
-   stroke(-19,-8,19,-8,7);stroke(-15,-6,-15,13,5);stroke(15,-6,15,13,5)
-   stroke(-6,4,6,4,4);stroke(0,-2,0,10,4)
-   stroke(-10,-15,10,-15,4)
-  }else if(k===2){
-   poly([[-18,0],[-15,-8],[-8,-14],[1,-16],[10,-13],[16,-5],[17,0],[21,3],[-21,3]])
-   poly([[-11,6],[12,6],[8,13],[1,16],[-7,13]])
-  }else{
-   stroke(-17,13,16,13,5);stroke(-12,7,11,7,5)
-   poly([[-15,3],[-12,-7],[1,-11],[9,-4],[8,3]])
-   stroke(2,-8,20,-16,5);stroke(7,-3,23,-10,4)
-  }
- }
- if(second){
-  const y=Y(f.base),v=f.base.y*78.38
-  if(s){
-   s.put('Earth',0,v)
-   for(let i=0;i<6;i++){
-    const a=i*Math.PI/3
-    s.put('Reinforced',55.425*Math.sin(a),v+39.19*Math.cos(a),1,i*60)
-   }
-   s.put('HQ',0,v,.98,180,.02)
-  }else hex(360,y,65*zoom,'#ac5343')
-  for(let i=0;i<6;i++){
-   const a=i*Math.PI/3,b=a+Math.PI/3
-   line(360+64*zoom*Math.cos(a),y+64*vertical*zoom*Math.sin(a),360+64*zoom*Math.cos(b),y+64*vertical*zoom*Math.sin(b),4*zoom,'#cf4333')
-  }
-  if(!f.won){
-   bar(360,y-62*zoom,128*zoom,f.base.hp/f.base.max,'#ff5642')
-   if(!f.locked){
-    R(302,y-90*zoom-16,116,32,'#682c25f5',9)
-    L(360,y-90*zoom,'敌方基地',20,'#fff6ee')
-   }
-  }
- }
- const homes=new Set(f.tiles.filter(p=>p.owned).map(p=>p.q+','+p.r))
- for(const p of f.tiles){
-  const x=X(p),y=Y(p),a=p.q*96,b=p.y*78.38
-  if(x< -64||x>784)continue
-  const ring=Math.max(Math.abs(p.q),Math.abs(p.r),Math.abs(p.q+p.r))
-  if(!s)hex(x,y,63*zoom,p.owned?'#dcc591':ring<=3?'#bf9264':'#788454')
-  if(s&&p.owned&&(!p.finish||p.built))s.put('Sand',a,b)
-  if(p.seen<0)continue
-  if(p.owned)edges.forEach(([q,r],i)=>{
-   if(homes.has((p.q+q)+','+(p.r+r)))return
-   if(s)s.put('Reinforced',a+48*q,b+39.19*(r+q*.5),1,60*i)
-   else{
-    const t=i*Math.PI/3,u=32*zoom*Math.cos(t),v=-22.62*zoom*Math.sin(t),cx=x+48*q*zoom,cy=y+39.19*(r+q*.5)*zoom
-    line(cx-u,cy-v,cx+u,cy+v,6,'#6c4224')
-   }
-  })
-  if(p.built){
-   if(p.kind===5)continue
-   if(s)s.defense(p.kind,a,b,p.gun?.yaw||0,.014)
-   else L(x,y,titles[p.kind],20*zoom,'#254048')
-   if(!f.won&&p.kind===2)for(let i=0;i<24;i++){
-    const t=i*Math.PI/12
-    line(x+13*Math.cos(t),y-29+13*Math.sin(t),x+13*Math.cos(t+.26),y-29+13*Math.sin(t+.26),4,i*f.trainingFrames<24*p.training?gold:dark)
-   }
-   continue
-  }
-  if(f.won||f.locked)continue
-  if(p.finish){
-   // Turn for 21 simulation frames, keeping the original 30-frame build time.
-   const t=Math.min(1,Math.max(0,1-(p.finish-n-f.remainder)/30))
-   const turn=Math.min(1,t/.7)
-   if(s)s.flipTile(a,b,turn,ring>1)
-   else{
-    const theta=Math.PI*(.5-.5*Math.cos(Math.PI*turn))
-    g.poly(edges.map((_,i)=>[x+64*zoom*Math.cos(theta)*Math.cos(i*Math.PI/3),y-46*zoom*Math.sin(theta)+45*zoom*Math.sin(i*Math.PI/3)]),turn<.5?'#ceae79':'#edd39a')
-   }
-   if(s&&p.kind!==5&&t>=.7){
-    const fall=Math.min(1,(t-.7)/.28)
-    const settle=fall*fall*(3-2*fall)
-    s.defense(p.kind,a,b,0,.014+.48*(1-settle))
-   }
-   continue
-  }
-  const active=p===f.focus,can=f.stock>=prices[p.kind]
-  const crowded=f.enemies.some(z=>Math.abs(X(z)-x)<42*zoom&&Math.abs(Y(z)-y-15*zoom)<48*zoom)
-  const tx=crowded&&p.q!==0?x+Math.sign(p.q)*10*zoom:x
-  const size=(crowded?.86:1)*zoom*(active?1.07+pulse*.05:1)*Math.min(1,(n-p.seen+1)/8+(p.seen?0:1))
-  if(active)hex(x,y,62*zoom,'#ffed9266')
-  const ink=can?['','#20533d','#214965','#823528','#522876'][p.kind]:'#686258'
-  if(p.kind===4)L(tx,y-12*size,"?",39*size,ink)
-  else glyph(tx,y-11*size,p.kind,size,ink)
-  if(!f.teaching||active)L(tx,y+12*size,'−'+prices[p.kind],18*size,can?ink:'#994731')
-  if(f.step===6||active)hits.push([x,y,128*zoom,row*zoom,()=>f.buy(p),true])
- }
- for(const a of [f.hq,...f.allies,...f.enemies]){
-  const hit=Math.max(0,(a.flash-n-f.remainder)/5)
-  const recoil=a.role==='soldier'||a.role==='officer'?Math.max(0,(a.shot-n-f.remainder)/5)*.04:0
-  const rx=a.x+a.kickX*hit-Math.sin(a.yaw*Math.PI/180)*recoil
-  const ry=a.y+a.kickY*hit-Math.cos(a.yaw*Math.PI/180)*recoil
-  const x=X({x:rx}),y=Y({y:ry}),foe=a.role==='zombie',off=a.role==='officer',base=a===f.hq,gun=a.role==='gun'
-  if(!base&&!gun){
-   if(s)s.actor(rx*110.85125,ry*78.38,foe?1:off?2:0,a.walking,!foe,c,a.yaw,a.shot>n,enemyArt[a.kind].model,enemyArt[a.kind].size)
-   else hex(x,y-12,16*enemyArt[a.kind].size,foe?'#ab4034':'#315760')
-  }
-  if(f.won)continue
-  if(hit>0&&!foe)hex(x,y-18*zoom,(base?44:18)*zoom,'#ff794866')
-  const tail=Math.min(1,Math.max(0,(a.flash+6-n-f.remainder)/8))
-  bar(x,y-(base?35:gun?29:foe?-5:off?45:57)*zoom,(base?68:off?48:enemyArt[a.kind].width)*zoom,a.hp/a.max,foe?'#fc7959':off?gold:mint,(a.hp+(a.trail-a.hp)*tail)/a.max)
- }
- for(const h of f.shots){
-  const t=(n+f.remainder+3-h.end)/3,tx=X(h.to),ty=Y(h.to)-18*zoom*enemyArt[h.to.kind].size
-  if(h.gunYaw!==undefined&&s){
-   const a=h.gunYaw*Math.PI/180,k=.61*s.battleScale*zoom
-   for(const offset of [-.268,.268]){
-    const x=X(h.from)+45*k*(1.85*Math.sin(a)+offset*Math.cos(a))
-    const y=Y(h.from)-.014*s.elevation*zoom+k*(s.depth*(1.85*Math.cos(a)-offset*Math.sin(a))-s.elevation*1.395)
-    fireLight(g,x,y,tx,ty,t,zoom,2)
-   }
-  }else{
-   const dx=tx-X(h.from),dy=Y(h.to)-Y(h.from)
-   const k=Math.min(.65,51*zoom/Math.max(1,Math.hypot(dx,dy/projection)))
-   fireLight(g,X(h.from)+dx*k,Y(h.from)+dy*k-21*zoom,tx,ty,t,zoom,h.officer?1:0)
-  }
- }
- for(const e of f.effects){
-  if(s&&!e.emitted){s.fx.emit(e.x*110.85125,e.y*78.38,undefined,undefined,e.kill?2:e.heavy?1:0);e.emitted=true}
-  hitLight(g,X(e),Y(e)-18*zoom*enemyArt[e.kind||'normal'].size,(n+f.remainder-e.start)/(e.heavy?12:e.officer?10:7),zoom,e.heavy,e.start,e.officer)
- }
- if(!f.won)for(const d of f.debris){
-  const a=d.body,x=X(a),y=Y(a),t=(24-d.end+n)/24
-  if(a.role==='zombie'){
-   if(s)s.put(enemyArt[a.kind].model,a.x*110.85125,a.y*78.38,1.17,a.yaw,.225*enemyArt[a.kind].size,'Idle').setRotationFromEuler(90*Math.min(1,3*t),a.yaw,0)
-   L(x,y-26-44*Math.sqrt(t),'+5',Math.round(zoom*(19+6*Math.exp(-8*t))),'#fff2a5')
-  }else for(let i=0;i<7;i++)hex(x+39*t*Math.sin(i*4),y+27*t*Math.cos(i*4)-24*Math.sin(t*Math.PI),7,'#564535')
- }
- if(s)s.end()
- if(f.won){hits.length=0;if(!second||f.victoryTime>=.65)victory(g,c,hits);return}
- if(f.locked&&f.briefing!=='objective'){hits.length=0;return}
- const hud=s&&g.hud?.draw(f,g.speed)
- g.hudVisible=!!hud
- if(!hud){
- R(22,36,676,108,dark,20)
- L(125,72,second?'02  突破包围':'01  营地防线',25);L(125,112,second?'摧毁敌方基地':f.teaching?'备战教学':f.preparing?'备战中':'防守中',19,mint)
- L(353,73,'物资  '+f.stock,30,gold);L(353,112-(n%30<7?3:0),'每秒 +'+f.rate,19,mint)
- L(590,72,second?'敌方  '+Math.ceil(100*f.base.hp/f.base.max)+'%':'击退  '+f.kills+' / '+f.total,24);L(590,112,'步枪兵  '+f.soldiers+(second?'':' / 5'),19)
- if(!f.teaching&&!second){
-  R(50,155,620,6,'#283535')
-  if(f.kills)R(50,155,620*f.kills/f.total,6,mint)
- }
- }
- if(f.preparing&&!f.teaching){
-  const banner='准备防守   ·   '+f.countdown+' 秒后敌袭'
-  R(130,194,460,92,dark,20)
-  L(360,235,banner,30,f.countdown>3?mint:gold)
-  R(162,266,396*(450-n)/450,6,gold,2)
- }
- // Mark offscreen threats against the viewport edge, not the underlying tiles.
- if(!f.won)for(const z of f.enemies){
-  const x=X(z)
-  if(x>=10&&x<=710)continue
-  const side=x<10?-1:1,px=360+side*351,py=Y(z)-12
-  g.poly([[px,py],[px-14*side,py-9],[px-14*side,py+9]],'#bf3923')
-  g.poly([[px-3*side,py],[px-11*side,py-5],[px-11*side,py+5]],gold)
- }
- if(f.teaching||f.briefing==='objective'){
-  hits.length=0
-  const page=second?0:f.lesson,p=f.focus
-  const site=page===1?null:f.guide[Math.floor((page-2)/2)]
-  const cx=site?X(site):page===1?353:360,cy=site?Y(site):page===1?87:628
-  const beat=(1-Math.cos(f.lessonTime*5))*.5
-  const rad=second?126+beat*6:page===1?78:68+5*beat
-  if(hud&&page===1){
-   const margin=5+beat*2
-   R(0,0,720,1280,'#09141dc2')
-   R(470-margin,28-margin,214+margin*2,68+margin*2,'#ffea79',4)
-  }else{
-  // Four fans around a transparent circular opening keep the 3D model visible.
-  const circle=(a       ,r       )=>[cx+r*Math.cos(a),cy+r*Math.sin(a)]
-  const corners=[[720,1280],[0,1280],[0,0],[720,0]]
-  for(let j=0;j<4;j++){
-   const arc=Array.from({length:17},(_,i)=>circle((j+i/16)*Math.PI/2,rad))
-   const end=arc[16],start=arc[0],corner=corners[j]
-   const edge=(pt         )=>Math.abs(pt[0]-cx)<1?[cx,corner[1]]:[corner[0],cy]
-   g.poly([...arc,edge(end),corner,edge(start)],'#09141dc2')
-  }
-  for(let j=0;j<48;j++){
-   const a=j*Math.PI/24,b=a+Math.PI/24
-   const [x,y]=circle(a,rad),[u,v]=circle(b,rad)
-   line(x,y,u,v,5,'#ffe393')
-  }
-  }
-  const messages=[
-   ['这是我们的主堡。','守住它，每秒能获得 3 物资。'],
-   ['物资可以用来翻开地块。','先建一个物资点。'],
-   ['点击左下方的物资点。','花费 50 物资。'],
-   ['物资点建好了！','现在每秒能获得 5 物资。'],
-   ['点击右下方的兵营。','花费 60 物资，返还 20。'],
-   ['兵营每 5 秒训练一名步枪兵。','他们会自动攻击靠近的丧尸。'],
-   ['点击左上方的炮台。','花费 80 物资。'],
-   ['炮台能同时击伤附近的丧尸。','守住主堡，击退 50 只！']
-  ]
-  const waiting=p&&f.stock<prices[p.kind]&&!f.building
-  const msg=second?['摧毁敌方基地','步枪兵会自动前进，沿途消灭丧尸。']:messages[page]
-  const action=!p?(second?'返回主堡 ▶':page===7?'开始防守 ▶':'下一步 ▶'):
-   f.building?'建造中…':waiting?'等待物资':'点击光圈内的地块'
-  dialogue(g,'军官',msg[0]+'\n'+(waiting?'还差 '+(prices[p.kind]-f.stock)+' 物资，正在补给…':msg[1]),action,244)
-  if(!p){
-   hits.push([360,1110,672,248,()=>{if(second)f.confirmObjective();else if(f.lesson===page)f.nextLesson()}])
-  }else if(!f.building&&!waiting){
-   hits.push([cx,cy,128*zoom,row*zoom,()=>f.buy(p),true])
-   // Gloved pointer; fingertip moves towards the centre of the highlighted tile.
-   const hx=cx+12+beat*11,hy=cy+9+beat*11
-   const pts=[[0,0],[7,-3],[28,17],[32,10],[42,11],[47,16],[56,17],[68,32],[65,48],[50,63],[31,59],[6,42],[5,34],[11,30],[25,35],[-3,7]]
-   const hand=pts.map(([x,y])=>[hx+x,hy+y])
-   g.poly(hand,'#fffdf4')
-   hand.forEach(([x,y],i)=>{const q=hand[(i+1)%hand.length];line(x,y,q[0],q[1],3,'#333d54')})
-   line(hx+51,hy+65,hx+68,hy+48,11,'#eeb64a')
-  }
-  return
- }
- if(hud){
-  if(f.until>n||second&&f.frame<120){
-   R(114,1106,492,54,dark,6)
-   L(360,1133,f.until>n?f.message:'摧毁敌方基地，步枪兵自动推进',22,gold)
-  }
-  return
- }
- R(28,1040,664,179,dark,20)
- if(second){
-  L(360,1080,'摧毁敌方基地',26,gold)
-  L(360,1130,f.until>n?f.message:'点击地块扩建，步枪兵自动进攻',24)
-  L(360,1178,'每座兵营每 5 秒出兵 1 名　·　人数不限',20,mint)
-  return
- }
- L(360,1080,f.preparing?'教学完成   ·   可继续扩建':'自由建造    ·    剩余 '+Math.ceil((2700-n)/30)+' 秒',22,gold)
- L(360,1130,f.until>n?f.message:!hits.length?'暂无可买地块':'点击已揭晓的地块，扩建防线',25)
- L(360,1178,'主堡耐久 '+f.hq.hp+' / 100     ·     击杀奖励 +5 物资',20,mint)
+ if(action)g.label(663,1204,actions[action],26,blue,1,true)
 }
 
 // Screen-space light layered over the 3D actors. All distances use design pixels.
@@ -949,58 +677,396 @@ function hitLight(g    ,x       ,y       ,t       ,z       ,heavy        ,seed  
  }
 }
 
-function victory(g    ,c         ,hits      ){
- const t=c.fight===2?c.assault.victoryTime-.65:c.level.victoryTime
- const clamp=(u       )=>Math.min(1,Math.max(0,u))
- const pop=(u       )=>1+2.5*(clamp(u)-1)**3+1.5*(clamp(u)-1)**2
- const fade=Math.round(186*clamp(t/.36)).toString(16).padStart(2,'0')
- g.rect(0,0,720,1280,'#08191f'+fade,0)
- if(t<.035)return
- const s=pop(t/.52),cy=560+65*(1-s)
- const shape=(pts           ,color       )=>g.poly(pts.map(([x,y])=>[360+s*x,cy+s*y]),color)
- const star=(x       ,y       ,r       ,k       )=>shape(Array.from({length:10},(_,i)=>{
-  const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.47:r
-  return [x+d*Math.cos(a),y+d*Math.sin(a)]
- }),k)
- for(let i=0;i<18;i++){
-  const a=i*Math.PI/9+t*.09,r=235+40*Math.cos(i*7+t*2)
-  shape([[0,0],[r*Math.cos(a),r*Math.sin(a)],[r*Math.cos(a+.11),r*Math.sin(a+.11)]],'#ffd57419')
+
+
+
+
+const messages=[
+ ['这是我们的主堡。','守住它，每秒能获得 3 物资。'],
+ ['物资可以用来翻开地块。','先建一个物资点。'],
+ ['点击左下方的物资点。','花费 50 物资。'],
+ ['物资点建好了！','现在每秒能获得 5 物资。'],
+ ['点击右下方的兵营。','花费 60 物资，返还 20。'],
+ ['兵营每 5 秒训练一名步枪兵。','他们会自动攻击靠近的丧尸。'],
+ ['点击左上方的炮台。','花费 80 物资。'],
+ ['炮台能同时击伤附近的丧尸。','守住主堡，击退 50 只！']
+]
+const objective=['摧毁敌方基地','步枪兵会自动前进，沿途消灭丧尸。']
+
+const enemyArt={ normal:{model:'Zombie_Story',size:1,width:32},
+ mini:{model:'ZombieMini',size:.5,width:22},
+ brute:{model:'ZombieBrute',size:1.35,width:50}
+}
+function drawFirst(g    ,c         ,hits      ,dt       ){
+ const second=c.fight===2,f=second?c.assault:c.level,s=typeof g.stage==='object'?g.stage:null,n=f.frame
+ const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r)
+ const L=(x,y,t,size=22,k='#fff6df')=>g.label(x,y,t,size,k)
+ const line=(x,y,u,v,w,k)=>g.line(x,y,u,v,w,k)
+ const visible=f.tiles.filter(p=>p.seen>=0)
+ const projection=s?s.projection:1
+ const row=78.38*projection,vertical=.70710678*projection
+ if(s)s.enterField(f)
+ const point=p=>s?s.fieldPoint(p):p
+ const south=Math.max(...visible.map(p=>point(p).y)),baseY=point(f.base).y
+ const extent=Math.max(...visible.map(p=>Math.abs(p.q*96+(point(p).x-p.x)*110.85125)))
+ const fit=Math.min(1,354/(64+extent),second?738/((south-baseY)*row):1)
+ const pan=Math.min(1,f.panTime/1.6),ease=pan*pan*(3-2*pan)
+ const look=f.briefing==='outbound'?ease:f.briefing==='objective'?1:f.briefing==='return'?1-ease:0
+ const zoom=fit+(1.32-fit)*look
+ const homeY=second?Math.min(852,992-south*row*fit):640
+ const origin=homeY+(640-zoom*row*baseY-homeY)*look
+ const X=p=>360+point(p).x*110.85125*zoom,Y=p=>origin+point(p).y*row*zoom
+ const hex=(x,y,r,k)=>g.poly(edges.map((_,i)=>[x+r*Math.cos(i*Math.PI/3),y+vertical*r*Math.sin(i*Math.PI/3)]),k)
+ const bar=(x,y,w,v,k,trail=v)=>{
+  R(x-w/2-2,y-2,w+4,9,'#202723',3)
+  if(trail>v)R(x-w/2,y,w*trail,5,'#ffedb0')
+  if(v)R(x-w/2,y,w*v,5,k)
  }
- for(let i=0;i<42;i++){
-  const u=clamp((t-.16-(i%6)*.04)/1.65)
+ const gold='#ffcf6a',mint='#91e3bc',dark='#182d30f5',pulse=Math.sin(n*.17)
+ if(s){
+  s.buildingScale=s.battleScale;s.dt=(f.won||f.lost)?0:dt;s.used.clear();s.camera.orthoHeight=640/45/zoom;s.frameMap(360,640+(origin-640)/zoom,true)
+ }else R(0,0,720,1280,'#576c65')
+ // Anchor the fog banks to viewport corners independently of map discovery.
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const bank=[[18,22,2.1],[119,13,1.65],[34,104,2],[95,135,1.35],[6,191,1.65],[58,211,1.08],[4,256,.92]]
+  bank.forEach(([u,v,r],i)=>{
+   const x=360+sx*(360-u),y=640+sy*(640-v)
+   const height=1.9+.06*Math.sin(n*.033+i+sx+sy)+i*.08
+   if(s)s.put('FogBrick',(x-360)/zoom,((y-origin+9*r)/zoom+height*s.elevation)/projection,r/zoom,60*i*sx,height)
+   else hex(x,y,52*r,'#dbe4e9')
+  })
+ }
+ // Tile glyphs use the same coordinate space as the tap regions.
+ function glyph(x       ,y       ,k       ,size       ){
+  // 64-unit artwork from docs/UI/TileReview/White. Split cutouts into solid faces.
+  const r=size*44/64,white='#ffffff'
+  const poly=(pts           )=>g.poly(pts.map(([a,b])=>[x+(a-32)*r,y+(b-32)*r]),white)
+  const box=(a,b,w,h)=>R(x+(a-32)*r,y+(b-32)*r,w*r,h*r,white)
+  if(k===1){
+   box(5,10,54,9);box(9,22,46,4);box(9,51,46,4)
+   for(const a of [9,36]){
+    box(a,26,19,8);box(a,42,19,9)
+   }
+   box(9,34,11,8);box(44,34,11,8)
+  }else if(k===2){
+   poly(Array.from({length:21},(_,i)=>[32-23*Math.cos(i*Math.PI/20),36-26*Math.sin(i*Math.PI/20)]))
+   poly([[9,39],[55,39],[61,45],[61,48],[3,48],[3,45]])
+   poly([[14,51],[42,51],[37,56],[19,56]])
+  }else if(k===3){
+   poly([[6,49],[58,49],[61,56],[3,56]])
+   poly([[12,34],[12,31],[44.54,2.77],[49.36,9.16],[31,23],[40,23],[51,34]])
+   poly([[12,34],[19,34],[16,39],[12,39]])
+   poly([[31,34],[51,34],[51,39],[28,39]])
+   box(12,39,39,6)
+   poly([[35.8,24.4],[54.16,10.55],[58.98,16.94],[40.6,30.78]])
+  }else{
+   const path           =[[14,22]]
+   const curve=(a,b,c,d,e,h)=>{
+    const [u,v]=path[path.length-1]
+    for(let i=1;i<=12;i++){
+     const t=i/12,q=1-t
+     path.push([q**3*u+3*q*q*t*a+3*q*t*t*c+t**3*e,q**3*v+3*q*q*t*b+3*q*t*t*d+t**3*h])
+    }
+   }
+   curve(14,1,51,1,51,21);curve(51,34,37,34,37,42);path.push([26,42])
+   curve(26,29,40,29,40,21);curve(40,14,25,14,25,22)
+   poly(path)
+   poly(Array.from({length:16},(_,i)=>[31.5+6*Math.cos(i*Math.PI/8),53+6*Math.sin(i*Math.PI/8)]))
+  }
+ }
+ if(second){
+  const x=X(f.base),y=Y(f.base)
+  if(!s)hex(x,y,65*zoom,'#ac5343')
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3,b=a+Math.PI/3
+   line(x+64*zoom*Math.cos(a),y+64*vertical*zoom*Math.sin(a),x+64*zoom*Math.cos(b),y+64*vertical*zoom*Math.sin(b),4*zoom,'#cf4333')
+  }
+  if(!(f.won||f.lost)){
+   bar(x,y-62*zoom,128*zoom,f.base.hp/f.base.max,'#ff5642')
+   if(!f.locked&&y-90*zoom>(f.frame<36?325:205)){
+    R(x-58,y-90*zoom-16,116,32,'#682c25f5',9)
+    L(x,y-90*zoom,'敌方基地',20,'#fff6ee')
+   }
+  }
+ }
+ const homes=new Set(f.tiles.filter(p=>p.owned).map(p=>p.q+','+p.r))
+ for(const p of f.tiles){
+  const pos=point(p),x=360+pos.x*110.85125*zoom,y=origin+pos.y*row*zoom
+  if(x< -64||x>784)continue
+  const a=p.q*96+(pos.x-p.x)*110.85125,b=pos.y*78.38
+  const starter=p.owned&&s?s.starterTile(p.q,p.r):null
+  const ring=Math.max(Math.abs(p.q),Math.abs(p.r),Math.abs(p.q+p.r))
+  if(!s)hex(x,y,63*zoom,p.owned?'#dcc591':ring<=3?'#bf9264':'#788454')
+  if(starter){
+   const ground=starter.getChildByName('Ground')
+   if(ground)ground.active=!p.finish||p.built
+  }else if(s&&p.owned&&(!p.finish||p.built))s.put('Sand',a,b)
+  if(p.seen<0)continue
+  if(p.owned)edges.forEach(([q,r],i)=>{
+   const covered=homes.has((p.q+q)+','+(p.r+r))
+   if(starter){
+    const wall=starter.getChildByName('Wall '+i)
+    if(wall)wall.active=!covered
+    return
+   }
+   if(covered)return
+   if(s)s.put('Reinforced',a+48*q,b+39.19*(r+q*.5),1,60*i)
+   else{
+    const t=i*Math.PI/3,u=32*zoom*Math.cos(t),v=-22.62*zoom*Math.sin(t),cx=x+48*q*zoom,cy=y+39.19*(r+q*.5)*zoom
+    line(cx-u,cy-v,cx+u,cy+v,6,'#6c4224')
+   }
+  })
+  if(p.built){
+   if(p.kind===5)continue
+   // Prebuilt structures have no finish frame and already live under their tile.
+   if(!s)L(x,y,titles[p.kind],20*zoom,'#254048')
+   else if(!starter||p.finish)s.defense(p.kind,a,b,p.gun?.yaw||0,.014)
+   if(!(f.won||f.lost)&&p.kind===2)for(let i=0;i<24;i++){
+    const t=i*Math.PI/12
+    line(x+13*Math.cos(t),y-29+13*Math.sin(t),x+13*Math.cos(t+.26),y-29+13*Math.sin(t+.26),4,i*f.trainingFrames<24*p.training?gold:dark)
+   }
+   continue
+  }
+  if((f.won||f.lost)||f.locked)continue
+  if(p.finish){
+   // Turn for 21 simulation frames, keeping the original 30-frame build time.
+   const t=Math.min(1,Math.max(0,1-(p.finish-n-f.remainder)/30))
+   const turn=Math.min(1,t/.7)
+   if(s)s.flipTile(a,b,turn,ring>1)
+   else{
+    const theta=Math.PI*(.5-.5*Math.cos(Math.PI*turn))
+    g.poly(edges.map((_,i)=>[x+64*zoom*Math.cos(theta)*Math.cos(i*Math.PI/3),y-46*zoom*Math.sin(theta)+45*zoom*Math.sin(i*Math.PI/3)]),turn<.5?'#ceae79':'#edd39a')
+   }
+   if(s&&p.kind!==5&&t>=.7){
+    const fall=Math.min(1,(t-.7)/.28)
+    const settle=fall*fall*(3-2*fall)
+    s.defense(p.kind,a,b,0,.014+.48*(1-settle))
+   }
+   continue
+  }
+  const active=p===f.focus,can=f.stock>=prices[p.kind]
+  const size=zoom*(active?1.07+pulse*.05:1)*Math.min(1,(n-p.seen+1)/8+(p.seen?0:1))
+  if(active)hex(x,y,62*zoom,'#ffed9266')
+  const showPrice=!f.teaching||active
+  if(s){
+   const scale=size/zoom
+   s.groundMark(['','Supply','Barracks','Turret','Mystery'][p.kind],a,b,44*scale,showPrice?-10*scale:0)
+   if(showPrice)s.groundMark(String(prices[p.kind])+(can?'':'Red'),a,b,31*scale,18*scale)
+  }else{
+   glyph(x,y-(showPrice?10:0)*size,p.kind,size)
+   if(showPrice)g.label(x,y+18*size,String(prices[p.kind]),19*size,can?'#ffffff':'#ae321f',.5,true)
+  }
+  if(f.step===6||active)hits.push([x,y,128*zoom,row*zoom,()=>f.buy(p),true])
+ }
+ for(const a of [f.hq,...f.allies,...f.enemies]){
+  const hit=Math.max(0,(a.flash-n-f.remainder)/5)
+  const recoil=a.role==='soldier'||a.role==='officer'?Math.max(0,(a.shot-n-f.remainder)/5)*.04:0
+  const rx=a.x+a.kickX*hit-Math.sin(a.yaw*Math.PI/180)*recoil
+  const ry=a.y+a.kickY*hit-Math.cos(a.yaw*Math.PI/180)*recoil
+  const pos=point({x:rx,y:ry}),x=360+pos.x*110.85125*zoom,y=origin+pos.y*row*zoom
+  const foe=a.role==='zombie',off=a.role==='officer',base=a===f.hq,gun=a.role==='gun'
+  if(!base&&!gun){
+   if(s)s.actor(pos.x*110.85125,pos.y*78.38,foe?1:off?2:0,a.walking,!foe,c,a.yaw,a.shot>n,enemyArt[a.kind].model,enemyArt[a.kind].size)
+   else hex(x,y-12,16*enemyArt[a.kind].size,foe?'#ab4034':'#315760')
+  }
+  if((f.won||f.lost))continue
+  if(hit>0&&!foe)hex(x,y-18*zoom,(base?44:18)*zoom,'#ff794866')
+  const tail=Math.min(1,Math.max(0,(a.flash+6-n-f.remainder)/8))
+  bar(x,y-(base?35:gun?29:foe?-5:off?45:57)*zoom,(base?68:off?48:enemyArt[a.kind].width)*zoom,a.hp/a.max,foe?'#fc7959':off?gold:mint,(a.hp+(a.trail-a.hp)*tail)/a.max)
+ }
+ for(const h of f.shots){
+  const t=(n+f.remainder+3-h.end)/3,tx=X(h.to),ty=Y(h.to)-18*zoom*enemyArt[h.to.kind].size
+  if(h.gunYaw!==undefined&&s){
+   const a=h.gunYaw*Math.PI/180,k=.61*s.battleScale*zoom
+   for(const offset of [-.268,.268]){
+    const x=X(h.from)+45*k*(1.85*Math.sin(a)+offset*Math.cos(a))
+    const y=Y(h.from)-.014*s.elevation*zoom+k*(s.depth*(1.85*Math.cos(a)-offset*Math.sin(a))-s.elevation*1.395)
+    fireLight(g,x,y,tx,ty,t,zoom,2)
+   }
+  }else{
+   const dx=tx-X(h.from),dy=Y(h.to)-Y(h.from)
+   const k=Math.min(.65,51*zoom/Math.max(1,Math.hypot(dx,dy/projection)))
+   fireLight(g,X(h.from)+dx*k,Y(h.from)+dy*k-21*zoom,tx,ty,t,zoom,h.officer?1:0)
+  }
+ }
+ for(const e of f.effects){
+  if(s&&!e.emitted){const pos=point(e);s.fx.emit(pos.x*110.85125,pos.y*78.38,undefined,undefined,e.kill?2:e.heavy?1:0);e.emitted=true}
+  hitLight(g,X(e),Y(e)-18*zoom*enemyArt[e.kind||'normal'].size,(n+f.remainder-e.start)/(e.heavy?12:e.officer?10:7),zoom,e.heavy,e.start,e.officer)
+ }
+ if(!(f.won||f.lost))for(const d of f.debris){
+  const a=d.body,x=X(a),y=Y(a),t=(24-d.end+n)/24
+  if(a.role==='zombie'){
+   if(s)s.put(enemyArt[a.kind].model,point(a).x*110.85125,point(a).y*78.38,1.17,a.yaw,.225*enemyArt[a.kind].size,'Idle').setRotationFromEuler(90*Math.min(1,3*t),a.yaw,0)
+   L(x,y-26-44*Math.sqrt(t),'+5',Math.round(zoom*(19+6*Math.exp(-8*t))),'#fff2a5')
+  }else for(let i=0;i<7;i++)hex(x+39*t*Math.sin(i*4),y+27*t*Math.cos(i*4)-24*Math.sin(t*Math.PI),7,'#564535')
+ }
+ if(s)s.end()
+ if((f.won||f.lost)){hits.length=0;if(f.lost||!second||f.victoryTime>=.65)settlement(g,c,hits);return}
+ if(f.locked&&f.briefing!=='objective'){hits.length=0;return}
+ const hud=s&&g.hud?.draw(f,g.speed)
+ g.hudVisible=!!hud
+ if(!hud){
+ R(22,36,676,108,dark,20)
+ L(125,72,second?'02  突破包围':'01  营地防线',25);L(125,112,second?'摧毁敌方基地':f.teaching?'备战教学':f.preparing?'备战中':'防守中',19,mint)
+ L(353,73,'物资  '+f.stock,30,gold);L(353,112-(n%30<7?3:0),'每秒 +'+f.rate,19,mint)
+ L(590,72,second?'敌方  '+Math.ceil(100*f.base.hp/f.base.max)+'%':'击退  '+f.kills+' / '+f.total,24);L(590,112,'步枪兵  '+f.soldiers+(second?'':' / 5'),19)
+ if(!f.teaching&&!second){
+  R(50,155,620,6,'#283535')
+  if(f.kills)R(50,155,620*f.kills/f.total,6,mint)
+ }
+ }
+ if(!hud&&f.preparing&&!f.teaching){
+  const banner='准备防守   ·   '+f.countdown+' 秒后敌袭'
+  R(130,194,460,92,dark,20)
+  L(360,235,banner,30,f.countdown>3?mint:gold)
+  R(162,266,396*(450-n)/450,6,gold,2)
+ }
+ // Mark offscreen threats against the viewport edge, not the underlying tiles.
+ if(!(f.won||f.lost))for(const z of f.enemies){
+  const x=X(z)
+  if(x>=10&&x<=710)continue
+  const side=x<10?-1:1,px=360+side*351,py=Y(z)-12
+  g.poly([[px,py],[px-14*side,py-9],[px-14*side,py+9]],'#bf3923')
+  g.poly([[px-3*side,py],[px-11*side,py-5],[px-11*side,py+5]],gold)
+ }
+ if(f.teaching||f.briefing==='objective'){
+  hits.length=0
+  const page=second?0:f.lesson,p=f.focus
+  const site=page===1?null:f.guide[Math.floor((page-2)/2)]
+  const target=second?f.base:f.hq
+  const cx=site?X(site):page===1?353:X(target),cy=site?Y(site):page===1?87:Y(target)-12
+  const beat=(1-Math.cos(f.lessonTime*5))*.5
+  const rad=second?126+beat*6:page===1?78:68+5*beat
+  if(hud&&page===1){
+   const margin=5+beat*2
+   R(0,0,720,1280,'#09141dc2')
+   const [sx,sy,sw,sh]=g.hud.supplyFocus()
+   R(sx-margin,sy-margin,sw+margin*2,sh+margin*2,'#ffea79',4)
+  }else{
+  // Four fans around a transparent circular opening keep the 3D model visible.
+  const circle=(a       ,r       )=>[cx+r*Math.cos(a),cy+r*Math.sin(a)]
+  const corners=[[720,1280],[0,1280],[0,0],[720,0]]
+  for(let j=0;j<4;j++){
+   const arc=Array.from({length:17},(_,i)=>circle((j+i/16)*Math.PI/2,rad))
+   const end=arc[16],start=arc[0],corner=corners[j]
+   const edge=(pt         )=>Math.abs(pt[0]-cx)<1?[cx,corner[1]]:[corner[0],cy]
+   g.poly([...arc,edge(end),corner,edge(start)],'#09141dc2')
+  }
+  for(let j=0;j<48;j++){
+   const a=j*Math.PI/24,b=a+Math.PI/24
+   const [x,y]=circle(a,rad),[u,v]=circle(b,rad)
+   line(x,y,u,v,5,'#ffe393')
+  }
+  }
+  const waiting=p&&f.stock<prices[p.kind]&&!f.building
+  const msg=second?objective:messages[page]
+  const action=!p?(second?'Return':page===7?'Start':'Next'):
+   f.building?'Building':waiting?'Wait':'Focus'
+  const extra=waiting?'还差 '+(prices[p.kind]-f.stock)+' 物资，正在补给…':''
+  dialogue(g,'军官',msg[0]+'\n'+(extra||msg[1]),second?'Objective':'Lesson'+page,action,244,Infinity,extra)
+  if(!p){
+   const next=()=>{if(second)f.confirmObjective();else if(f.lesson===page)f.nextLesson()}
+   hits.push(g.overlays?.hit?.('Dialogue',next,-24,-25.5,14.5)??[360,1110,672,248,next])
+  }else if(!f.building&&!waiting){
+   hits.push([cx,cy,128*zoom,row*zoom,()=>f.buy(p),true])
+   // Gloved pointer; fingertip moves towards the centre of the highlighted tile.
+   const hx=cx+12+beat*11,hy=cy+9+beat*11
+   const pts=[[0,0],[7,-3],[28,17],[32,10],[42,11],[47,16],[56,17],[68,32],[65,48],[50,63],[31,59],[6,42],[5,34],[11,30],[25,35],[-3,7]]
+   const hand=pts.map(([x,y])=>[hx+x,hy+y])
+   g.poly(hand,'#fffdf4')
+   hand.forEach(([x,y],i)=>{const q=hand[(i+1)%hand.length];line(x,y,q[0],q[1],3,'#333d54')})
+   line(hx+51,hy+65,hx+68,hy+48,11,'#eeb64a')
+  }
+  return
+ }
+ if(hud){
+  if(f.until>n||second&&f.frame<120){
+   R(114,1106,492,54,dark,6)
+   L(360,1133,f.until>n?f.message:'摧毁敌方基地，步枪兵自动推进',22,gold)
+  }
+  return
+ }
+ R(28,1040,664,179,dark,20)
+ if(second){
+  L(360,1080,'摧毁敌方基地',26,gold)
+  L(360,1130,f.until>n?f.message:'点击地块扩建，步枪兵自动进攻',24)
+  L(360,1178,'每座兵营每 5 秒出兵 1 名　·　人数不限',20,mint)
+  return
+ }
+ L(360,1080,f.preparing?'教学完成   ·   可继续扩建':'自由建造    ·    剩余 '+Math.ceil((2700-n)/30)+' 秒',22,gold)
+ L(360,1130,f.until>n?f.message:!hits.length?'暂无可买地块':'点击已揭晓的地块，扩建防线',25)
+ L(360,1178,'主堡耐久 '+f.hq.hp+' / 100     ·     击杀奖励 +5 物资',20,mint)
+}
+
+function settlement(g    ,c         ,hits      ){
+ const second=c.fight===2,f=second?c.assault:c.level,win=f.won
+ const t=f.victoryTime-(second&&win?.65:0)
+ const clamp=(u       )=>Math.max(0,Math.min(1,u))
+ g.rect(0,0,720,1280,'#071827'+Math.round(185*clamp(t/.26)).toString(16).padStart(2,'0'))
+ const a=clamp(t/.38)-1,dy=74+Math.round(105*(-2.5*a**3-1.5*a*a))
+ const R=(x,y,w,h,k,r=0)=>g.rect(x,y+dy,w,h,k,r)
+ const L=(x,y,str,size,k)=>g.label(x,y+dy,str,size,k,.5,true)
+ const cream='#fff0cf',ink='#603c23',white='#fffdf1'
+ const bright=win?'#ffce32':'#809cb8',edge=win?'#cb7916':'#405771',light=win?'#fff187':'#bdd5ea'
+ function brick(x,y,w,h,face,side,shine){
+  R(x,y+9,w,h,side,6);R(x,y,w,h,face,6);R(x+4,y,w-8,3,shine,1)
+ }
+ if(win)for(let i=0;i<42;i++){
+  const u=clamp((t-.14-i%6*.04)/1.65),b=i*2.4,r=(180+i%7*38)*(1-(1-u)**3)
   if(!u||u===1)continue
-  const a=i*2.4,r=(160+i%7*36)*(1-(1-u)**3),x=360+r*Math.cos(a),y=cy-64+r*Math.sin(a)+u*u*580
-  g.line(x,y,x+10*Math.cos(a+u*16),y+12*Math.sin(a+u*13),5,['#ffcf54','#fff2bd','#60dbb8'][i%3])
+  const x=360+r*Math.cos(b),y=506+r*Math.sin(b)+u*u*580
+  g.line(x,y,x+11*Math.cos(b+u*16),y+13*Math.sin(b+u*13),6,['#ffcf54','#fff2bd','#60dbb8'][i%3])
  }
- for(const side of [-1,1]){
-  shape([[side*184,4],[side*325,4],[side*291,51],[side*325,102],[side*188,102]],'#be6927')
-  shape([[side*190,65],[side*247,65],[side*190,102]],'#713823')
+ const stats='击退 '+f.kills+'  ·  用时 '+Math.floor(f.frame/30)+' 秒'
+ const live=g.overlays?.result?.(win,second,f.reinforcements,dy,t>=.48,stats)
+ if(!live){
+ const panelWidth=596,left=360-panelWidth/2
+ brick(left,490,panelWidth,263,cream,'#bf9360',white)
+ for(const x of [104,584]){R(x,477,32,14,edge,2);R(x+4,477,23,14,bright)}
+ brick(left,486,panelWidth,128,bright,edge,light)
+ for(const x of [123,594]){R(x,489,2,125,edge);R(x+2,489,2,125,light)}
+ g.resultArt?.(win,486+dy)
+ for(const [x,y] of [[63,584],[598,514]]){
+  R(x,y,59,2,edge+'aa');R(x,y+2,59,2,light)
  }
- shape([[-105,-140],[0,-180],[105,-140],[89,79],[0,144],[-89,79]],'#f5b34c')
- shape([[-94,-133],[0,-166],[94,-133],[79,71],[0,128],[-79,71]],'#16514e')
- star(0,-98,50,'#ffc044');star(0,-104,44,'#ffe9a0')
- for(const side of [-1,1])star(75*side,-84,21,'#ffcc61')
- for(const [w,h,color] of [[256,73,'#8f4e25'],[256,67,'#ffc65b'],[248,59,'#183439']]         )
-  shape([[-w,-h],[w,-h],[w-13,h],[-w+13,h]],color)
- if(s>.15)g.label(360,cy,c.fight===2?'进攻胜利':'防守胜利',Math.round(78*s),'#ffe7a0')
- if(t<.72)return
- const y=849+38*(1-pop((t-.72)/.33))
- g.rect(202,y-36,316,88,'#945023',20)
- g.rect(202,y-44,316,88,'#ffc35b',20)
- g.label(360,y,'继续',32,'#352614')
- hits.push([360,y,316,88,()=>c.advance()])
+ R(left+1,685,panelWidth-2,2,'#e8c593');R(left+1,687,panelWidth-2,2,white)
+ for(const x of [163,554]){R(x,688,2,65,'#e8c593');R(x+2,688,2,65,white)}
+ L(360,556,(second?'进攻':'防守')+(win?'胜利':'失败'),60,win?ink:white)
+ L(360,660,win?(second?'敌方据点已摧毁':f.reinforcements?'援军抵达，营地守住了！':'营地守住了！'):'主堡已被攻破',30,ink)
+ L(360,712,stats,23,'#89623d')
+ }
+ if(t<.48)return
+ function button(x,w,title,face,side,shine,fn){
+  if(live){
+   const path=win?'Victory/Buttons/Continue':'Defeat/Buttons/'+(x<360?'Return':'Retry')
+   hits.push(g.overlays.hit(path,fn,0,0,-4.5))
+   return
+  }
+  brick(x-w/2,810,w,82,face,side,shine)
+  for(const seam of [x-w/2+36,x+w/2-40]){
+   R(seam,813,2,79,side+'a0');R(seam+2,813,2,79,shine+'a0')
+   R(seam,892,2,8,'#00000025')
+  }
+  for(const [end,sy] of [[x-w/2+1,871],[x+w/2-36,831]]){
+   R(end,sy,35,2,side+'a0');R(end,sy+2,35,2,shine+'a0')
+  }
+  L(x,851,title,30,white)
+  hits.push([x,851+dy,w,91,fn])
+ }
+ if(win)button(360,316,'继续','#008fcc','#006398','#73d8ff',()=>c.advance())
+ else{
+  const reset=()=>{c.fight=0;c.enter(second?16:3)}
+  button(216,258,'返回营地','#6282a1','#384e69','#bcdbef',reset)
+  button(504,258,'重新挑战','#ee5036','#ad3022','#ffac81',()=>{reset();c.advance()})
+ }
 }
 
 
 
-
-// Break at phrase boundaries without changing the campaign text or typewriter timing.
-function storyLine(n       ){
- const msg=text[n].split('　')[1]
- const split                      ={10:'物资来',13:'我们来',18:'失散',19:'我们得',20:'找回',23:'我们必须'}
- const i=split[n]?msg.indexOf(split[n]):-1
- return i>0?msg.slice(0,i)+'\n'+msg.slice(i):msg
+function boardScene(c         )                 {
+ return c.n===4||c.fight===2?'Battle':'Story'
 }
+
 const gmRows=[
  ['第一关之前的动画',1,4],
  ['第一关',4,9],
@@ -1008,45 +1074,58 @@ const gmRows=[
  ['第二关',16,0],
  ['第二关胜利后',17,0],
  ['返城升级',25,0]
-]         
-class Board{
- volleySize=0;hitPlayed=false
- c=new Campaign();cx=0;cy=0;clock=0;hits      =[];rev=false;full=false
- g    ;constructor(g    ){this.g=g}
- tap(x       ,y       ){
- if(this.exitOpen){
-  if(y>=657&&y<=737){
-   if(x>=152&&x<=348)this.exitOpen=false
-   if(x>=372&&x<=568){
-    this.c.fight===2?this.c.enter(16):this.c.enter(3)
-    this.c.fight=0;this.exitOpen=false;this.speed=1;this.hits=[]
-   }
-  }
-  return
- }
- if(this.gmOpen){
-  if(y<515||y>1250||x<36||x>684){this.gmOpen=false;return}
-  for(let i=0;i<gmRows.length;i++)if(Math.abs(y-568-110*i)<=38){
-   const [,start,skip]=gmRows[i]
-   if(x>=334&&x<=(skip?477:642))this.jump(start)
-   else if(skip&&x>=492&&x<=642)this.jump(skip)
-  }
-  return
- }
- if(this.c.panel!=='unlocked'&&x>=620&&x<=716&&y>=392&&y<=467){this.gmOpen=true;return}
- const c=this.c
- for(const [a,b,w,h,fn,hexagonal] of this.hits)if(Math.abs(x-a)<=w/2&&Math.abs(y-b)<=h/2&&(!hexagonal||2*Math.abs(x-a)/w+Math.abs(y-b)/h<=1)){fn();this.rev=true;this.full=false;return}
- if(c.n===4)return
- else this.full=true
- }
- speed=1;exitOpen=false
+]
+
+// The active scene owns its UI and hits. Only the campaign and clock pass
+// between scenes, so a queued tap cannot trigger a button from the old scene.
+         class Board{
+
+ g
+ c
+ clock=0
+ hits      =[]
  gmOpen=false
-         jump(target       ){
-  this.speed=1
+ constructor(g    ,c         ){
+  this.g=g
+  this.c=c
+ }
+
+ tap(x       ,y       ){
+  if(boardScene(this.c)!==this.sceneName)return
+  const ui=this.g.overlays
+  if(this.gmOpen){
+   if(ui?.contains){
+    for(const [i,[,start,skip]] of gmRows.entries()){
+     const row='GMMenu/Panel/Row'+i
+     if(ui.contains(row+'/Start',x,y,0,6))return this.jump(start)
+     if(skip&&ui.contains(row+'/Skip',x,y,0,6))return this.jump(skip)
+    }
+    if(ui.contains('GMMenu/Panel/Close',x,y)||!ui.contains('GMMenu/Panel',x,y,0,-53.5,53.5))this.gmOpen=false
+    return
+   }
+   if(y<515||y>1250||x<36||x>684){this.gmOpen=false;return}
+   for(let i=0;i<gmRows.length;i++)if(Math.abs(y-568-110*i)<=38){
+    const [,start,skip]=gmRows[i]
+    if(x>=334&&x<=(skip?477:642))this.jump(start)
+    else if(skip&&x>=492&&x<=642)this.jump(skip)
+   }
+   return
+  }
+  if(this.c.panel!=='unlocked'&&(ui?.contains?.('GM',x,y,7.5,8)??(x>=620&&x<=716&&y>=392&&y<=467))){this.gmOpen=true;return}
+  for(const [a,b,w,h,fn,hexagonal,test] of this.hits){
+   const inside=test?test(x,y):Math.abs(x-a)<=w/2&&Math.abs(y-b)<=h/2&&(!hexagonal||2*Math.abs(x-a)/w+Math.abs(y-b)/h<=1)
+   if(inside){fn();this.onTap(true);return}
+  }
+  this.onTap(false)
+ }
+           onTap(hit        ){}
+
+
+        jump(target       ){
   const tone=this.c.tone
   this.c=new Campaign();this.c.tone=tone
-  this.cx=0;this.cy=0;this.clock=0;this.volleySize=0;this.hitPlayed=false
-  this.full=false;this.rev=true;this.hits=[];this.gmOpen=false
+  this.clock=0;this.hits=[];this.gmOpen=false
+  this.resetView()
   if(target===25){this.c.built=4;this.c.enter(24);this.c.returnHome();return}
   if(target!==1)this.c.enter(4)
   if(target===16||target===17){
@@ -1065,6 +1144,7 @@ class Board{
          gmPanel(){
   const g=this.g
   g.clear()
+  if(g.overlays?.show?.('GMMenu'))return
   g.rect(0,0,720,1280,'#081c25bb',0)
   g.rect(36,408,648,842,'#112c30',26)
   g.label(155,463,'GM  跳转',32,'#ffe2a3')
@@ -1082,36 +1162,73 @@ class Board{
   g.label(360,1222,'选择后将重置本次试玩进度',21,'#b2ccc1')
  }
  draw(dt       ){
+  if(boardScene(this.c)!==this.sceneName)return
   if(this.gmOpen){this.gmPanel();return}
-  if(this.exitOpen){
-   const g=this.g
-   g.clear()
-   g.rect(0,0,720,1280,'#09141da8',0)
-   g.rect(112,510,496,252,'#ffedc3',6)
-   g.label(360,562,'退出当前战斗？',32,'#40271b')
-   g.label(360,614,'将返回营地，本局进度会重置',23,'#67492b')
-   g.rect(152,657,196,80,'#529635',5);g.rect(372,657,196,80,'#ce4723',5)
-   g.label(250,697,'继续战斗',25,'#ffffff');g.label(470,697,'退出',25,'#ffffff')
-   return
-  }
-  const f=this.c.fight===2?this.c.assault:this.c.n===4?this.c.level:null
-  if(!f||f.won||f.teaching||f.locked)this.speed=1
-  this.g.speed=this.speed
-  this.drawGame(dt*this.speed)
-  if(f&&this.g.hudVisible===true&&!f.won){
-   this.hits.unshift([360,104,648,152,()=>{}])
-   if(!f.teaching&&!f.locked)this.hits.unshift([297,1212,366,68,()=>{}])
-   this.hits.unshift([72,62,72,68,()=>{this.exitOpen=true}])
-   if(!f.teaching&&!f.locked)this.hits.unshift([551,1212,110,68,()=>{this.speed=3-this.speed}])
-  }
-  if(this.c.panel==='unlocked')return
+  this.drawScene(dt)
+ }
+
+
+           advance(dt       ){
+  this.hits=[]
+  this.g.clear()
+  this.c.tick(dt)
+  this.clock+=dt
+  return boardScene(this.c)===this.sceneName
+ }
+
+           gmButton(){
   const g=this.g
+  if(g.overlays?.show?.('GM'))return
   g.rect(627,400,81,59,'#172f38de',15)
   g.label(668,430,'GM',25,'#ffda85')
+ }
+}
+
+
+
+
+
+
+
+
+
+// Break at phrase boundaries without changing the campaign text or typewriter timing.
+function storyLine(n       ){
+ const msg=text[n].split('　')[1]
+ const split                      ={10:'物资来',13:'我们来',18:'失散',19:'我们得',20:'找回',23:'我们必须'}
+ const i=split[n]?msg.indexOf(split[n]):-1
+ return i>0?msg.slice(0,i)+'\n'+msg.slice(i):msg
+}
+const lines={
+ Help:'救命啊！！！',Order:'快进来拿起武器战斗',Attack:'敌袭！',
+ Rescue:'救救我！',Safe:'得救了！',West:'西边的据点失守了！',Counter:'召集增援，准备反击！',
+ Salvage:'快速打扫战场，\n这些家伙的物资都归我们了',
+ Home:'僵尸军团已呼叫增援，他们即将发动\n大规模攻击，我们必须升级武器'
+}
+
+class StoryBoard extends Board{
+          sceneName='Story'
+         cx=0
+         cy=0
+         full=false
+
+           resetView(){
+  this.cx=0;this.cy=0;this.full=false
+ }
+           onTap(hit        ){this.full=!hit}
+
+           drawScene(dt       ){
+  const previous=this.c.n
+  if(!this.advance(dt))return
+  if(previous!==this.c.n)this.full=false
+  this.drawStory(dt)
+  if(this.c.panel!=='unlocked')this.gmButton()
  }
 
          skipStory(next         ,y=93){
   const g=this.g,x=627
+  const hit=g.overlays?.skip?.(y,next)
+  if(hit){this.hits.unshift(hit);return}
   if(!g.skipPanel?.(x,y)){
    g.rect(x-69,y-28,138,56,'#ffedcd',5)
    g.label(x+36,y,'❯',23,'#674629')
@@ -1189,7 +1306,7 @@ class Board{
      g.poly([[px-r,py],[px,py-r*1.24],[px+r,py],[px,py+4]],'#ef74ff')
     }else{disk(px,py,r,'#ba6514');disk(px,py-2,r*.87,'#ffde39');disk(px-3,py-6,r*.39,'#fff8ad')}
    }
-   if(a>2.35&&a<4.3)dialogue(g,'英雄 A','救救我！')
+   if(a>2.35&&a<4.3)dialogue(g,'英雄 A',lines.Rescue,'Rescue')
    if(a>4.42&&a<5.24){
     const p=(a-4.42)/.82
     for(let i=0;i<10;i++){
@@ -1197,26 +1314,28 @@ class Board{
      g.line(world.hero[0]+dx*d,world.hero[1]-66+dy*d,world.hero[0]+dx*(d+26),world.hero[1]-66+dy*(d+26),6*(1-p),'#fff3a4')
     }
    }
-   if(a>5.12)dialogue(g,'英雄 A','得救了！')
+   if(a>5.12)dialogue(g,'英雄 A',lines.Safe,'Safe')
   }
   if(n===22&&t>3.6){
    R(228,92,264,64,'#481d16dd',12);L(360,124,'北方据点',30,'#ffe2a3')
-   dialogue(g,'据点守卫',t<6.5?'西边的据点失守了！':'召集增援，准备反击！')
+   const key=t<6.5?'West':'Counter'
+   dialogue(g,'据点守卫',lines[key],key)
   }
   if(n>=18&&n<=21||n===23){
    const officer=n===20
    const [name,msg]=text[n].split('　')
    if(n!==23)bubble(officer?world.officer:world.hero,'· '.repeat(1+Math.floor(t*4)%3).trim())
-   const letters=this.full?msg.length:Math.floor(t*17)
-   dialogue(g,name,storyLine(n),letters>=msg.length?'点击继续 ▶':'',384,letters)
-   this.hits.push([360,640,720,1280,()=>{if(c.n!==n)return;if(letters<msg.length){c.time=msg.length/17+.1;return}c.advance()}])
+   const key='Story'+n,length=g.overlays?.pageLength?.(key)??msg.length
+   const letters=this.full?length:Math.floor(t*17)
+   dialogue(g,name,storyLine(n),key,letters>=length?'Continue':'',384,letters)
+   this.hits.push([360,640,720,1280,()=>{if(c.n!==n)return;if(letters<length){c.time=length/17+.1;return}c.advance()}])
   }
   if(n>=17&&n<24&&(n>17||a>=0)){
    this.skipStory(()=>{if(c.n===n){c.enter(24);c.time=8.9}})
 
   }
   if(n===24&&t>=3.6&&t<8.7){
-   dialogue(g,'军官','快速打扫战场，\n这些家伙的物资都归我们了')
+   dialogue(g,'军官',lines.Salvage,'Salvage')
   }
   if(n===24&&t>=8.9)R(0,0,720,1280,'#fffcf2'+Math.min(255,Math.round((t-8.9)*300)).toString(16).padStart(2,'0'))
  }
@@ -1308,18 +1427,36 @@ class Board{
   const L=(x,y,s,size=26,k='#213b37')=>g.label(x,y,s,size,k)
   const P=(pts,k)=>g.poly(pts,k)
   const D=(x,y,r,k)=>P(Array.from({length:20},(_,i)=>[x+r*Math.sin(i*.314159),y+r*Math.cos(i*.314159)]),k)
-  const hit=(x,y,w,h,fn)=>this.hits.push([x,y,w,h,()=>{if(c.panel===p){fn();this.hits=[]}}])
-  const ink='#183832',gold='#ffd16a',white='#fffefa',green='#187058'
-  const click=(x,y,w,str,fn,col=green)=>{
-   R(x-w/2,y-33,w,76,'#152b2940',15);R(x-w/2,y-38,w,74,col,15)
-   L(x,y,str,28,col===gold?ink:white);hit(x,y,w,80,fn)
+  const hit=(x,y,w,h,fn,path='')=>{
+   const press=()=>{if(c.panel===p){fn();this.hits=[]}}
+   this.hits.push(path&&g.overlays?.hit?g.overlays.hit('Home/'+path,press):[x,y,w,h,press])
   }
-  const pointer=(x,y)=>{
+  // Static plates are authored as scene nodes. The legacy canvas and the
+  // one-time scene importer share the original vector drawing callbacks.
+  const section=(key       ,paint         ,values         =[],dx=0,dy=0)=>{
+   if(g.overlays?.home?.(key,values,dx,dy))return
+   g.beginPlate?.(key)
+   paint()
+   g.endPlate?.()
+  }
+  const ink='#183832',gold='#ffd16a',white='#fffefa',green='#187058'
+  const click=(key,x,y,w,str,fn,col=green)=>{
+   section(key,()=>{
+    R(x-w/2,y-33,w,76,'#152b2940',15);R(x-w/2,y-38,w,74,col,15)
+    L(x,y,str,28,col===gold?ink:white)
+   })
+   hit(x,y,w,80,fn,key)
+  }
+  const pointer=(x,y,path='')=>{
    const a=7*Math.sin(t*6)
-   const pts=[[0,0],[8,-4],[31,16],[38,10],[51,13],[69,26],[72,45],[54,66],[31,61],[4,41],[7,31],[23,34]].map(([u,v])=>[x+u+a,y+v+a])
-   P(pts,white)
-   pts.forEach(([x,y],i)=>{const q=pts[(i+1)%pts.length];g.line(x,y,q[0],q[1],3,ink)})
-   g.line(x+52+a,y+69+a,x+76+a,y+45+a,14,'#64c968')
+   const paint=()=>{
+    const pts=[[0,0],[8,-4],[31,16],[38,10],[51,13],[69,26],[72,45],[54,66],[31,61],[4,41],[7,31],[23,34]].map(([u,v])=>[x+u+a,y+v+a])
+    P(pts,white)
+    pts.forEach(([x,y],i)=>{const q=pts[(i+1)%pts.length];g.line(x,y,q[0],q[1],3,ink)})
+    g.line(x+52+a,y+69+a,x+76+a,y+45+a,14,'#64c968')
+   }
+   if(path)section(path,paint,[],a,a)
+   else paint()
   }
   const icon=(id,x,y,s=1)=>{
    const shape=(pts,col)=>P(pts.map(([u,v])=>[x+u*s,y+v*s]),col)
@@ -1380,7 +1517,7 @@ class Board{
    R(125,158,470,218,'#442932',15)
    D(362,266,102,'#e56537');D(362,266,81,'#ffa649')
    horde(360,267,1.14)
-   dialogue(g,'英雄 A','僵尸军团已呼叫增援，他们即将发动\n大规模攻击，我们必须升级武器','点击继续 ▶',576)
+   dialogue(g,'英雄 A',lines.Home,'Home','Continue',576)
    hit(360,640,720,1280,()=>{c.panel='incoming';c.alertAt=t;c.tone(410)})
    return
   }
@@ -1469,14 +1606,18 @@ class Board{
    return
   }
   if(p==='mission'){
-   const a=t-c.missionAt,enter=smooth(a/.28),y=84*(1-enter)
+   const a=t-c.missionAt,enter=smooth(a/.28),offset=84*(1-enter)
    const done=c.castleLevel===2
    R(0,0,720,1280,'#07101a'+Math.round(211*smooth(a/.17)).toString(16).padStart(2,'0'))
    if(a<.045)return
-   R(39,323+y,642,788,'#0a162779',27)
-   R(39,310+y,642,792,'#dcecf1',24)
-   R(39,310+y,642,360,'#4468a2',23)
-   for(let i=0;i<12;i++)R(39,495+y+i*15,642,16,'#dcecf1'+Math.round(255*(i+1)/12).toString(16).padStart(2,'0'))
+   const y=g.overlays?.home?0:offset
+   section('Mission',()=>{
+    R(39,323+y,642,788,'#0a162779',27)
+    R(39,310+y,642,792,'#dcecf1',24)
+    R(39,310+y,642,360,'#4468a2',23)
+    for(let i=0;i<12;i++)R(39,495+y+i*15,642,16,'#dcecf1'+Math.round(255*(i+1)/12).toString(16).padStart(2,'0'))
+   },[],0,offset)
+   g.effectLayer?.('Home/Mission/Effects')
    D(361,411+y,282,'#ff36322b');D(361,411+y,244,'#ff353530')
    for(let j=0;j<26;j++){
     const d=j*2.4,r=110+45*Math.sin(j*41+t*3)
@@ -1489,62 +1630,72 @@ class Board{
     P([[354-242*f,403+y],[354,393+y],[354+242*f,403+y],[354,413+y]],'#fff9bc')
    }
    for(let i=0;i<11;i++)D(59+i*60,634+y+9*Math.cos(i*4+t),49+10*Math.sin(i),'#dcecf19a')
-   L(641,354+y,'×',42,white)
-   hit(640,354+y,70,75,()=>c.panel=c.claimed?'done':c.barracksLevel===2&&!done?'return':'alert')
+   g.effectLayer?.()
+   section('Mission/Close',()=>L(641,354+y,'×',42,white))
+   hit(640,354+y,70,75,()=>c.panel=c.claimed?'done':c.barracksLevel===2&&!done?'return':'alert','Mission/Close')
    if(a<.22)return
-   for(const d of [-3,3])L(360+d,625+y+3,'敌军来袭',54,white)
-   L(360,625+y,'敌军来袭',54,'#1269ba')
-   R(243,665+y,234,58,'#3a3743de',12)
-   L(360,694+y,'00:'+countdown(),36,'#ff7060')
+   const timer='00:'+countdown()
+   section('Mission/Title',()=>{
+    for(const d of [-3,3])L(360+d,625+y+3,'敌军来袭',54,white)
+    L(360,625+y,'敌军来袭',54,'#1269ba')
+    R(243,665+y,234,58,'#3a3743de',12)
+    L(360,694+y,timer,36,'#ff7060')
+   },[timer])
    if(a<.33)return
-   g.line(139,756+y,292,756+y,2,'#a9bfcb');g.line(428,756+y,581,756+y,2,'#a9bfcb')
-   L(360,756+y,'奖励',26)
+   section('Mission/Rewards',()=>{
+    g.line(139,756+y,292,756+y,2,'#a9bfcb');g.line(428,756+y,581,756+y,2,'#a9bfcb')
+    L(360,756+y,'奖励',26)
+   })
    for(let i=0;i<2;i++){
-    const x=295+130*i,v=825+y+32*(1-smooth((a-.33-i*.05)/.21))
-    R(x-52,v-50,104,105,i?'#6f358b':'#bc7320',12)
-    R(x-49,v-47,98,96,i?'#c375ec':'#ffbc41',10)
-    icon(4-i,x-4,v-8,1.43)
-    L(x+25,v+31,i?'50':'5',23,'#392331');L(x+24,v+29,i?'50':'5',23,white)
+    const x=295+130*i,slide=32*(1-smooth((a-.33-i*.05)/.21)),v=825+y+slide
+    section(i?'Mission/Diamonds':'Mission/Tickets',()=>{
+     R(x-52,v-50,104,105,i?'#6f358b':'#bc7320',12)
+     R(x-49,v-47,98,96,i?'#c375ec':'#ffbc41',10)
+     icon(4-i,x-4,v-8,1.43)
+     L(x+25,v+31,i?'50':'5',23,'#392331');L(x+24,v+29,i?'50':'5',23,white)
+    },[],0,slide)
    }
    for(let i=0;i<2;i++){
     if(a<.48+i*.08)continue
     const level=i?c.barracksLevel:c.castleLevel,ok=level===2
-    const v=938+y+i*94+32*(1-smooth((a-.48-i*.08)/.17))
-    R(54,v-41,612,83,'#f8fdff',10)
-    P([[77,v+18],[101,v-23],[125,v+18]],ok?green:'#b7c7ce')
-    L(101,v+5,ok?'✓':'!',21,white)
-    L(289,v,(i?'步枪兵营':'主堡')+'升至2级  ('+level+'/2)',24,'#283d4c')
+    const slide=32*(1-smooth((a-.48-i*.08)/.17)),v=938+y+i*94+slide
     const active=!ok||!i&&!c.claimed
-    R(496,v-31,154,66,active?ok?'#166342':'#165397':'#9aaeb5',11)
-    R(498,v-30,150,59,active?ok?'#2ca66a':'#359bf0':'#bbccd2',10)
-    R(502,v-28,142,9,'#ffffff52',4)
-    L(573,v,ok?i?'已完成':c.claimed?'已领取':'领取':'前往',25,white)
+    const key='Mission/'+(i?'Barracks':'Castle')+(!ok?'Go':active?'Claim':'Done')
+    section(key,()=>{
+     R(54,v-41,612,83,'#f8fdff',10)
+     P([[77,v+18],[101,v-23],[125,v+18]],ok?green:'#b7c7ce')
+     L(101,v+5,ok?'✓':'!',21,white)
+     L(289,v,(i?'步枪兵营':'主堡')+'升至2级  ('+level+'/2)',24,'#283d4c')
+    },[],0,slide)
+    section(key+'/Action',()=>{
+     R(496,v-31,154,66,active?ok?'#166342':'#165397':'#9aaeb5',11)
+     R(498,v-30,150,59,active?ok?'#2ca66a':'#359bf0':'#bbccd2',10)
+     R(502,v-28,142,9,'#ffffff52',4)
+     L(573,v,ok?i?'已完成':c.claimed?'已领取':'领取':'前往',25,white)
+    })
     if(active)hit(573,v,162,82,()=>{
      if(ok)c.claimMission()
      else{c.guidePin=true;c.focusBuilding(i?-1:1);c.tone(410)}
-    })
+    },key+'/Action')
    }
    return
   }
 
   const taskBar=()=>{
    const complete=c.castleLevel===2
-   const guide=p==='return'||p==='alert'&&!c.claimed&&c.missionAt>0||p==='building'&&c.remaining<1.4
-   const y=1157
-   R(22,y-36,407,75,'#17272ece',15)
-   R(26,y-32,399,65,complete?'#ffcf58':'#263635ed',12)
-   R(31,y-41,65,76,'#935222',9);R(35,y-38,57,69,'#f4bb54',8)
-   R(40,y-31,47,56,'#206e50',5);R(48,y-45,31,14,'#ffe39a',5)
-   L(64,y-2,complete?'✓':'!',33,gold)
-   L(242,y,'将主堡升至2级  ('+c.castleLevel+'/2)',24,complete?ink:white)
-   L(397,y,'›',35,complete?ink:gold)
-   if(guide){
-    const h=y-102+10*Math.sin(t*6)
-    const arrow=(s,k)=>P([[-22,-49],[22,-49],[22,0],[43,0],[0,45],[-43,0],[-22,0]].map(([u,v])=>[229+u*s,h+v*s]),k)
-    arrow(1.1,'#9b571c');arrow(1.04,'#fff4a6');arrow(.95,'#ffb413')
-    R(213,h-40,32,10,'#ffe881',4)
-   }
-   if(p==='alert'||p==='return')hit(223,y,416,85,()=>{if(complete)c.showMission();else c.focusBuilding(1)})
+   const key=complete?'TaskDone':'Task'
+   section(key,()=>{
+    const blue='#008fcc'
+    P([[27,1129],[32,1117],[347,1117],[352,1129]],'#ffe898')
+    R(27,1129,325,66,'#ffedcf',5)
+    R(30,1129,319,2,'#fff9e9')
+    R(47,1148,28,31,blue,4);R(54,1144,14,8,'#ffcb49',3)
+    g.label(61,1164,complete?'✓':'!',23,'#ffffff',.5,true)
+    g.label(166,1162,'将主堡升至2级',24,'#593720',.5,true)
+    g.label(280,1162,c.castleLevel+'/2',25,blue,.5,true)
+    g.line(319,1152,328,1162,4,blue);g.line(328,1162,319,1172,4,blue)
+   })
+   if(p==='alert'||p==='return')hit(189,1156,325,78,()=>{if(complete)c.showMission();else c.focusBuilding(1)},key)
   }
   if(p==='gift'||p==='celebrate'){
    const hq=c.buildingTarget==='castle',age=t-c.finishedAt
@@ -1669,8 +1820,10 @@ class Board{
   }
 
   const wallet=[c.wood,c.stone,c.stock,c.diamonds,c.tickets]
-  R(15,35,690,72,'#142f31f2',19)
-  wallet.forEach((value,i)=>{icon(i,48+i*138,70,.88);L(107+i*138,70,String(value),24,white)})
+  section('Wallet',()=>{
+   R(15,35,690,72,'#142f31f2',19)
+   wallet.forEach((value,i)=>{icon(i,48+i*138,70,.88);L(107+i*138,70,String(value),24,white)})
+  },wallet.map(String))
   const [ax,ay]=world.castle,[bx,by]=world.barracks
   const badge=(x,y,str)=>{R(x-89,y+23,178,39,'#18312de6',11);L(x,y+43,str,20,white)}
   const modal=['mission','castle','barracks','reward'].includes(p)
@@ -1680,23 +1833,20 @@ class Board{
    const done=c.castleLevel===2
    const guide=p==='alert'&&!done&&c.missionAt===0
    if(guide){
-    R(0,0,720,1280,'#0713246a')
+    section('GuideDim',()=>R(0,0,720,1280,'#0713246a'))
     this.hits=[]
    }
-   const w=218*smooth((t-c.alertAt-1.52)/.19)
-   R(50,145,w+18,88,'#772536',12)
-   R(53,147,w+13,82,done?green:'#dc512c',11)
-   R(56,149,w+7,37,done?'#329673':'#ff9256',8)
-   mech(73,190,.238)
-   if(w>190){
-    L(192,169,done?c.claimed?'已完成':'领取奖励':countdown(),24,white)
-    L(192,209,'敌军来袭',22,white)
-   }
-   if(p!=='building')hit(151,187,266,105,()=>c.showMission())
-   if(guide||p==='alert'&&!c.claimed){
-    D(255,147,12+2*Math.sin(t*7),gold)
-    pointer(175,192)
-   }
+   const key=done?c.claimed?'AlertDone':'AlertClaim':'Alert'
+   section(key,()=>{
+    R(27,147,236,60,done?'#217452':'#b43420',5)
+    R(27,141,236,60,done?'#329673':'#f95433',5)
+    R(31,141,228,2,'#ffffff66')
+    R(157,153,1,36,'#50211477');R(158,153,1,36,'#ffffff66')
+    g.label(92,171,'敌军来袭',24,'#ffffff',.5,true)
+    g.label(210,171,done?c.claimed?'已完成':'领取奖励':countdown(),done?22:28,'#ffffff',.5,true)
+   },done?[]:[countdown()])
+   if(p!=='building')hit(145,175,236,68,()=>c.showMission(),key)
+   if(guide||p==='alert'&&done&&!c.claimed)pointer(245,200,key+'/Pointer')
    if(guide)return
    if(p==='return'){
     R(137,891,446,68,ink,18);L(360,925,'兵营已升级，可继续升级主堡',25,white)
@@ -1732,60 +1882,62 @@ class Board{
   if(!modal)return
   R(0,115,720,1165,'#08182091')
   const reward=p==='reward',castle=p==='castle',locked=castle&&c.barracksLevel<2
-  const title=reward?'获得奖励':castle?'主堡':'步枪兵营'
-  R(53,278,614,687,'#10292988',26);R(53,268,614,687,'#fffdf5',26)
-  R(53,268,614,140,'#19584b',25);R(53,371,614,37,'#19584b')
-  L(360,322,title,38,white)
-  L(360,378,reward?'主堡升级完成':'Lv.1   →   Lv.2',24,gold)
-  if(!reward){L(619,315,'×',42,white);hit(619,315,78,82,()=>{c.focusBuilding(0);c.panel=c.claimed?'done':c.barracksLevel===2&&c.castleLevel===1?'return':'alert'})}
-  if(reward){
-   L(360,479,'将主堡升至 2 级',35)
-   L(360,536,c.castleLevel===2?'已完成  1 / 1':'进行中  0 / 1',24,green)
-   for(let i=0;i<2;i++){
-    const x=237+246*i
-    R(x-106,584,212,173,i?'#ede1fc':'#d6f3fc',19)
-    icon(i+3,x,643,1.94);L(x,719,i?'招募券 × 5':'钻石 × 50',27)
+  const key=reward?'Reward':locked?'CastleLocked':castle?'Castle':'Barracks'
+  const costs=wallet.slice(0,castle?3:2).map(value=>value+' / '+(castle?100:50))
+  section(key,()=>{
+   const title=reward?'获得奖励':castle?'主堡':'步枪兵营'
+   R(53,278,614,687,'#10292988',26);R(53,268,614,687,'#fffdf5',26)
+   R(53,268,614,140,'#19584b',25);R(53,371,614,37,'#19584b')
+   L(360,322,title,38,white)
+   L(360,378,reward?'主堡升级完成':'Lv.1   →   Lv.2',24,gold)
+   if(reward){
+    L(360,479,'将主堡升至 2 级',35)
+    L(360,536,c.castleLevel===2?'已完成  1 / 1':'进行中  0 / 1',24,green)
+    for(let i=0;i<2;i++){
+     const x=237+246*i
+     R(x-106,584,212,173,i?'#ede1fc':'#d6f3fc',19)
+     icon(i+3,x,643,1.94);L(x,719,i?'招募券 × 5':'钻石 × 50',27)
+    }
+   }else{
+    L(360,453,'升级消耗',26,green)
+    costs.forEach((cost,i)=>{
+     const y=518+69*i
+     icon(i,139,y);L(211,y,['木头','石头','物资'][i],26)
+     L(486,y,cost,27,green)
+    })
+    R(85,703,550,83,locked?'#ffebdc':'#e2f3de',14)
+    L(360,745,castle?(locked?'前置条件   步枪兵营需升至 2 级':'步枪兵营 2 级   已满足'):'升级耗时   00:03',26,locked?'#ae421e':green)
    }
-   click(360,857,345,'确定',()=>c.panel='done',gold)
-  }else{
-   L(360,453,'升级消耗',26,green)
-   for(let i=0;i<(castle?3:2);i++){
-    const y=518+69*i
-    icon(i,139,y);L(211,y,['木头','石头','物资'][i],26)
-    L(486,y,wallet[i]+' / '+(castle?100:50),27,green)
-   }
-   R(85,703,550,83,locked?'#ffebdc':'#e2f3de',14)
-   L(360,745,castle?(locked?'前置条件   步枪兵营需升至 2 级':'步枪兵营 2 级   已满足'):'升级耗时   00:03',26,locked?'#ae421e':green)
-   click(360,863,411,locked?'前往升级步枪兵营':castle?'升级主堡   00:05':'升级步枪兵营   00:03',()=>{if(locked)c.focusBuilding(-1);else c.startWork()},locked?'#247aaa':green)
-   if(locked)pointer(501,875)
+  },reward?[]:costs)
+  if(reward)click(key+'/Action',360,857,345,'确定',()=>c.panel='done',gold)
+  else{
+   section(key+'/Close',()=>L(619,315,'×',42,white))
+   hit(619,315,78,82,()=>{c.focusBuilding(0);c.panel=c.claimed?'done':c.barracksLevel===2&&c.castleLevel===1?'return':'alert'},key+'/Close')
+   click(key+'/Action',360,863,411,locked?'前往升级步枪兵营':castle?'升级主堡   00:05':'升级步枪兵营   00:03',()=>{if(locked)c.focusBuilding(-1);else c.startWork()},locked?'#247aaa':green)
+   if(locked)pointer(501,875,key+'/Action/Pointer')
   }
  }
 
- drawGame(dt       ){
- const g=this.g,c=this.c,old=c.n;c.tick(dt);this.clock+=dt
- if(old!==c.n){this.rev=true;this.full=false}
- const n=c.n,t=c.time,F=c.fight,T=this.clock
- this.hits=[];g.clear()
+         drawStory(dt       ){
+ const g=this.g,c=this.c,n=c.n,t=c.time,T=this.clock
  if(n===25){this.homeUI(dt);return}
- if(n>=17&&!F){this.rescueScene(dt);return}
- if(n===4||F===2){drawFirst(g,c,this.hits,dt);return}
+ if(n>=17){this.rescueScene(dt);return}
  const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r),L=(x,y,s,size=23,k='#fff4d5')=>g.label(x,y,s,size,k)
  const button=(x,y,w,h,s,fn,k='#e89838')=>{R(x-w/2,y-h/2+5,w,h,'#412d25',13);R(x-w/2,y-h/2,w,h,k,13);L(x,y,s,23);this.hits.push([x,y,w,h,fn])}
  const hex=(x,y,r,k)=>g.poly(Array.from({length:6},(_,i)=>[x+r*Math.cos(i*Math.PI/3),y+r*.7071*Math.sin(i*Math.PI/3)]),k)
  const run=n===1?Math.max(0,1-t/6.25):0,fetch=n===11?1-Math.abs(1-t/3):0
- const rowHalf=39.19*(F&&typeof g.stage==="object"&&g.stage?g.stage.projection:1)
- const focus=F?(c.front[1]*rowHalf-110)/686:n===1?run:n===9||n===15||n>=17?1:fetch
+ const focus=n===1?run:n===9||n===15||n>=17?1:fetch
  const dest=n>=22?1.55:n===15?Math.min(1,(4-t)*.5):focus
  const smoothing=T===dt?1:1-Math.exp(-dt*4)
  this.cx+=(dest*296-this.cx)*smoothing;this.cy+=(-dest*686-this.cy)*smoothing
  const X=360-this.cx,Y=676-this.cy
  const stage=typeof g.stage==="object"?g.stage:null
- if(stage&&n>=9&&n<=16&&!F){
+ if(stage&&n>=9&&n<=16){
   this.cx=0;this.cy=0
   const world=stage.aftermath(c,dt,g.combatSound)
   for(const [x,y,age,size] of world.flashes)hitLight(g,x,y,age,size,true,Math.round(x))
   if(n===10||n===13&&t>=1){
-   dialogue(g,'军官',storyLine(n))
+   dialogue(g,'军官',storyLine(n),'Story'+n)
   }
   if(n===11&&t>1.45&&t<2.65)L(360,482-(t-1.45)*40,'木头 +20',29,'#fff3ae')
   if(n===15&&t>=3&&t<6.65){
@@ -1794,7 +1946,7 @@ class Board{
    L(hx,hy-120,'被俘的英雄 A',22,'#ffe6af')
    g.poly([[hx-10,hy-96],[hx+10,hy-96],[hx,hy-84]],'#51271f')
   }
-  if(n===16)dialogue(g,'站岗士兵','敌袭！','点击双剑，突破包围')
+  if(n===16)dialogue(g,'站岗士兵',lines.Attack,'Attack','Attack')
   if(n===12||n===14||n===16){
    const target=n===12?world.wall:n===14?world.site:world.sentry
    const x=target[0],y=target[1]-(n===16?158:114)+5*Math.sin(T*5)
@@ -1814,7 +1966,8 @@ class Board{
      g.poly([[-16,-17],[-3,-31],[28,-5],[15,10],[0,-3],[-10,-6]].map(([u,v])=>[x+u,y+v]),'#fff4d6')
     }
    }
-   this.hits.push([x,y,118,124,()=>{if(c.n===n&&!c.fight)c.advance()}])
+   const go=()=>{if(c.n===n&&!c.fight)c.advance()}
+   this.hits.push(g.overlays?.hit?.(n===16?'Battle/Hit':'Build/Hit',go)??[x,y,118,124,go])
   }
   if(n>=12&&!(n===15&&t>1)){
    const prompt=n===12?'点击锤子加固围墙    ·    木头 20':n===14?'点击锤子建造步枪兵营    ·    金币 20':n===15?'步枪兵营建造中':''
@@ -1842,15 +1995,16 @@ class Board{
   }
   // The call lasts three seconds. At the gate the officer takes over.
   const help=time>=2.3&&time<5.3,order=time>=5.3&&time<8.3
-  if(help||order)dialogue(g,help?'小兵':'军官',help?'救命啊！！！':'快进来拿起武器战斗')
+  if(help||order)dialogue(g,help?'小兵':'军官',help?lines.Help:lines.Order,help?'Help':'Order')
   return
  }
- if(!inner){
- if(stage){stage.dt=dt;stage.begin(X,Y,c)}else R(0,0,720,1280,'#72744a')
+ // Only the canvas fallback paints the camp in 2D.
+ if(!stage){
+ R(0,0,720,1280,'#72744a')
  const tile=(i,j)=>[X+i*96,Y+(j+(i&1)*.5)*78.38]
  const box=(x,y,w,h,k)=>{R(x-w/2,y-h,w,h,k,4);R(x-w/2,y-h,w,5,'#ffe7ad55',2);R(x+w*.28,y-h,w*.22,h,'#241e2333',2)}
  const shadow=(x,y,r)=>hex(x+5,y+3,r,'#22293455')
- if(!stage)for(let i=-5;i<=10;i++)for(let j=-24;j<=10;j++){
+ for(let i=-5;i<=10;i++)for(let j=-24;j<=10;j++){
   let [x,y]=tile(i,j);if(x< -80||x>800||y< -90||y>1400)continue
   const city=Math.hypot(x-X,(y-Y)*1.414)<260,road=y<Y&&Math.abs(x-X+(y-Y)*.43)<122
   const a=Math.abs(Math.sin(i*37+j*97))
@@ -1863,7 +2017,7 @@ class Board{
   }else if(!city&&!road&&a<.24){shadow(x,y,20);hex(x,y-6,19,'#69616a');hex(x-4,y-13,14,'#948793')}
  }
  const base=(x,y,type)=>{
- if(stage)return stage.building(x-X,y-Y,type)
+
 
  const enemy=type===4
  box(x,y,77,59,enemy?'#503c37':'#9a6944')
@@ -1880,11 +2034,11 @@ class Board{
 
  let ex=X+384,ey=Y-783.8
  if(n>=15&&n<17)base(ex,ey,4)
- else if(stage){if(n>=9&&n<17)stage.put("Ruins",ex-X,ey-Y)}else for(let i=-2;i<3;i++)box(ex+i*19,ey+Math.cos(i*4)*13,21,20,'#53433a')
+ else for(let i=-2;i<3;i++)box(ex+i*19,ey+Math.cos(i*4)*13,21,20,'#53433a')
  if(n>=17)base(ex,ey,0)
  if(n>=21)base(X+459,Y-1063,4)
  const actor=(x,y,z=0,move=false,armed=false)=>{
- if(stage)return stage.actor(x-X,y-Y,z,move,armed,c)
+
  const skin=z===1?'#adb575':'#efad71',coat=['#66652e','#942f31','#374b38','#296a85','#a96c30'][z],step=move?Math.sin(T*17+x*.02)*6:0
  shadow(x,y,19)
  for(let h of [-1,1]){box(x+h*8,y+h*step,13,20,'#49322a');box(x+h*18,y-18-h*step,10,19,coat);box(x+h*18,y-15-h*step,9,9,skin)}
@@ -1900,120 +2054,64 @@ class Board{
    if(i===3&&t>=2.55)continue
    const [x,y]=c.runner(i),arrive=5.3+i*.48
    const moving=t<arrive+(i===2?.33:.83)
-   const yaw=!moving?158:t<arrive-.55?-20:i===1&&t>arrive+.33?-120:0
-   if(stage)stage.actor(x,y,i===0?2:0,moving,i>0&&!moving,c,yaw)
-   else actor(X+x,Y+y,i===0?2:0,moving,i>0&&!moving)
+
+   actor(X+x,Y+y,i===0?2:0,moving,i>0&&!moving)
   }
  }else if(n<=8)actor(X+96,Y+39.19,2)
  if(n===1&&c.introTime>=2.55){
   const age=c.introTime-2.55
   const y=-78.38+(2.55-6.74)*117,x=96+(-y-140)*.38-22
   const slide=1-Math.exp(-age*4)
-  if(stage)stage.put('Infantry_Story',x-13*slide,y+34*slide,1.04*UNIT_SCALE,-20,.02-.105*slide,'FallApart',age*24)
-  else for(let j=0;j<7;j++)box(X+x+Math.sin(3*j)*43*slide,Y+y+slide*(30+Math.cos(j)*32),13,12,j%2?'#61492c':'#796d31')
+
+  for(let j=0;j<7;j++)box(X+x+Math.sin(3*j)*43*slide,Y+y+slide*(30+Math.cos(j)*32),13,12,j%2?'#61492c':'#796d31')
  }
  if(n<=5){
   for(const m of c.swarm){
-   if(stage)stage.actor(m.x,m.y,1,m.moving,false,c,m.yaw)
-   else actor(X+m.x,Y+m.y,1,m.moving)
+
+   actor(X+m.x,Y+m.y,1,m.moving)
   }
  }
  if(n<=5)for(const s of c.soldiers){
-  if(stage)stage.actor(s.x,s.y,0,false,true,c,s.yaw)
-  else actor(X+s.x,Y+s.y,0,false,true)
+
+  actor(X+s.x,Y+s.y,0,false,true)
  }
  const rally=n>=9?110:0
  let sx=X+62+run*296+fetch*322,sy=Y-125-run*686-fetch*639-rally*(1-fetch)
- if(n>=9&&!F)actor(X+(rally?42:-5)+run*296,Y-(rally?96:62)-run*686-rally,2,n===1||n===20)
- if(!F&&n>=9)actor(sx,sy,0,n===1||n===11,n>=3&&n!==11||n===2&&t>2)
- if(!F&&n>=9)actor(X+12+run*296,Y-124-run*686-rally,0,n===1,n>=3)
+ if(n>=9)actor(X+(rally?42:-5)+run*296,Y-(rally?96:62)-run*686-rally,2,n===1||n===20)
+ if(n>=9)actor(sx,sy,0,n===1||n===11,n>=3&&n!==11||n===2&&t>2)
+ if(n>=9)actor(X+12+run*296,Y-124-run*686-rally,0,n===1,n>=3)
  if(n===11&&t>=3)for(let i=0;i<3;i++)box(sx,sy-15-i*8,43,8,'#965121')
  if(n===15)for(let i=0;i<9;i++){
  const d=n===15?.72-t*.12:run+.24
  actor(X+55+d*296+(i%3-1)*47,Y-130-d*686-Math.floor(i/3)*59,1,true)
  }
  if(n===9){for(let i=0;i<16;i++)hex(ex+Math.sin(i*33)*t*24,ey-t*52+Math.cos(i)*38,Math.max(1,35-t*8),t<1?'#ffac36':'#48414188')}
- if(n>=15&&!F){
+ if(n>=15){
  actor(ex+66,ey+78,3,false,n>=21)
  if(n<=16)for(let i=0;i<3;i++)box(ex+66,ey+78-(18+i*6)*UNIT_SCALE,40*UNIT_SCALE,4*UNIT_SCALE,'#d8a45a')
  if(n>=17){actor(ex-108,ey+88+Math.max(0,4-t)*112*(n===17?1:0),0,n===17,true);actor(ex-22,ey+86,2)}
  if(n>=19)actor(ex+132,ey+74+(n===19?Math.max(0,2-t)*90:0),4,n===19)
  }
- if(F){
-  const [a,b]=c.front,fx=a*96,fy=-b*39.19
-  const [u,v]=c.target.length?c.target:[a,b+2],tx=u*96,ty=-v*39.19
-  const angle=Math.atan2(tx-fx,(ty-fy)*1.414)*180/Math.PI
-  const travel=c.advanceTime>0?1-c.advanceTime/.48:0,px=fx+(tx-fx)*travel,py=fy+(ty-fy)*travel
-  if(stage&&c.slide>0&&c.target.length)stage.flipTile(tx,ty,1-c.slide/.92,true)
-  for(const dx of [-24,20]){
-   if(stage)stage.actor(px+dx,py+12,0,c.advanceTime>0,true,c,angle,c.volley>.34)
-   else actor(X+px+dx,Y+py+12,0,c.advanceTime>0,true)
-  }
-  if(c.target.length&&c.slide<=0){
-   for(let j=0;j<c.guards;j++){
-    const px=tx+(j%3-1)*35,py=ty-32*Math.floor(j/3)
-    if(stage)stage.actor(px,py,1,false,false,c,angle+180)
-    else actor(X+px,Y+py,1)
-   }
-   if(c.volleyHits){
-    this.volleySize=c.volleyHits;this.hitPlayed=false;g.combatSound?.('rifle')
-   }
-   const elapsed=.55-c.volley
-   if(stage&&this.volleySize&&elapsed<.33){
-    const project=(v       )=>Y+v*stage.projection
-    for(let j=0;j<2;j++){
-     const id=c.guards+j%this.volleySize,hx=tx+(id%3-1)*35,hy=ty-32*Math.floor(id/3)
-     const x=px+(j?20:-24),y=py+12
-     if(elapsed<.1)fireLight(g,X+x+(hx-x)*.38,project(y+(hy-y)*.38)-21,X+hx,project(hy)-18,elapsed*10,1,0)
-     else if(j<this.volleySize){
-      if(!this.hitPlayed)stage.fx.emit(hx,hy)
-      hitLight(g,X+hx,project(hy)-18,(elapsed-.1)/.23,1,false,id)
-     }
-    }
-    if(elapsed>=.1&&!this.hitPlayed){g.combatSound?.('kill');this.hitPlayed=true}
-   }
-   c.volleyHits=0
-   if(!stage&&c.volley>.34)g.line(X+fx-24,Y+fy-24,X+tx,Y+ty-22,5,'#ffda73')
-  }
-  for(const [i,j] of c.options()){
-   const x=X+i*96,y=Y-j*rowHalf
-   if(c.target.length)continue
-   L(x,y-9,j===20?'占领':j%4===0?'金币':'推进',21)
-   L(x,y+14,'−10',18)
-   this.hits.push([x,y,128,2*rowHalf,()=>c.march(i,j),true])
-  }
- }
- if(stage)stage.end()
  }
  const campHUD=n===3&&!!g.hud?.drawCamp?.(n,c.stock,c.wood,c.units,text[n].slice(0,this.full?999:Math.floor(t*30)))
  if(campHUD)g.hudVisible=true
  else{
  R(16,24,688,89,'#202c2cef',16)
- L(120,54,n<=3?'内城 · 营地':n>=17?'营救成功':F===2||n>=15?'02   突破包围':'01   营地防线',24)
+ L(120,54,n<=3?'内城 · 营地':n>=17?'营救成功':n>=15?'02   突破包围':'01   营地防线',24)
  L(120,88,'N-'+('0'+n).slice(-2),18,'#abbdad')
  L(330,69,'金币  '+c.stock);L(474,69,'木头  '+c.wood);L(620,69,'步兵  '+(n===1?c.survivors:c.units))
  }
- if(F){
- R(30,133,660,85,'#242924ee',12)
- L(360,163,'占领丧尸基地     '+Math.floor((c.front[1]-3)*100/17)+'%',25)
- R(64,191,592,9,'#514c40',4)
- if(c.front[1]>3)R(64,191,592*(c.front[1]-3)/17,9,'#edaf55',4)
- R(34,1065,652,137,'#192827f2',18)
- L(360,1107,c.target.length?'清除守军 · 剩余 '+c.guards:'沿相邻地块推进，翻开红格占领基地',25)
- L(360,1158,'翻格 10 金币   ·   经济格奖励 5–15   ·   自动迎击',22,'#ffda89')
- }else{
  const msg=text[n].slice(0,this.full?999:Math.floor(t*30))
  if(text[n].includes('　')){
   const [name]=text[n].split('　')
-  dialogue(g,name,storyLine(n),'',224,msg.length-name.length-1)
+  dialogue(g,name,storyLine(n),'Story'+n,'',224,msg.length-name.length-1)
  }else if(!campHUD){
   R(24,1070,672,164,'#192827f2',18);R(47,1092,5,36,'#f5b84a')
   L(151,1110,n<=3?'序章 · 撤离':n<=8?'营地引导':n===24?'试玩结束':'战地通讯',24,'#ffd585')
   L(360,1156,msg.slice(0,24),24);L(360,1193,msg.slice(24),24)
  }
  if(n>=9&&wait[n])this.skipStory(()=>c.advance(),164)
- if(n===24)button(360,940,220,69,'重新体验',()=>{const tone=this.c.tone;this.c=new Campaign();this.c.tone=tone})
- else if(!wait[n]&&t>.5){
+ if(!wait[n]&&t>.5){
  const a    ={3:[96,-39,'战斗'],12:[0,175,'加固  −20'],14:[96,-39,'建造  −20'],16:[62,-235,'战斗']}
  const [dx,dy,label]=a[n],x=X+dx,y=Y+dy
  if(n!==3&&n!==16)hex(x,y,56,'#ffdd6133')
@@ -2032,12 +2130,11 @@ class Board{
    }
    g.poly([[cx-10,cy+45],[cx+10,cy+45],[cx,cy+56]],'#ffcf6a')
   }
-  this.hits.push([cx,cy,96,104,fn])
+  this.hits.push(g.overlays?.hit?.('Battle/Hit',fn,-11,-10)??[cx,cy,96,104,fn])
   return
  }
  button(x,by,203,66,label,fn,(n===14&&c.stock<20)?'#696960':'#b45822')
  this.hits.push([x,y,107,82,fn])
- }
  }
  if(c.ttl>0){R(81,936,558,68,'#32251eee',14);L(360,970,c.msg)}
  }
@@ -2046,6 +2143,74 @@ class Board{
 
 
 
+class BattleBoard extends Board{
+          sceneName='Battle'
+ speed=1
+ exitOpen=false
+
+           resetView(){
+  this.exitOpen=false
+  this.speed=1
+ }
+ tap(x       ,y       ){
+  if(boardScene(this.c)!==this.sceneName)return
+  if(!this.exitOpen){super.tap(x,y);return}
+  const inside=(name       ,legacyX       )=>this.g.hud?.contains?.(name,x,y)??
+   (Math.abs(x-legacyX)<=117.5&&Math.abs(y-716.5)<=39.5)
+  if(inside('resumeHit',232.5))this.exitOpen=false
+  else if(inside('quitHit',487.5)){
+   this.c.fight===2?this.c.enter(16):this.c.enter(3)
+   this.c.fight=0;this.exitOpen=false;this.speed=1;this.hits=[]
+  }
+ }
+
+           drawScene(dt       ){
+  if(this.exitOpen){
+   const g=this.g
+   g.clear()
+   g.rect(0,0,720,1280,'#09141da8',0)
+   if(g.hud?.confirmExit()){g.hudVisible=true;return}
+   g.rect(112,510,496,252,'#ffedc3',6)
+   g.label(360,562,'退出当前战斗？',32,'#40271b')
+   g.label(360,614,'将返回营地，本局进度会重置',23,'#67492b')
+   g.rect(152,677,196,80,'#529635',5);g.rect(372,677,196,80,'#ce4723',5)
+   g.label(250,717,'继续战斗',25,'#ffffff');g.label(470,717,'退出',25,'#ffffff')
+   return
+  }
+  const f=this.c.fight===2?this.c.assault:this.c.level
+  if(f.won||f.lost||f.teaching||f.locked)this.speed=1
+  this.g.speed=this.speed
+  const elapsed=dt*this.speed
+  if(!this.advance(elapsed))return
+  drawFirst(this.g,this.c,this.hits,elapsed)
+  if(f.won||f.lost)return
+  if(this.g.hudVisible===true){
+   const hud=this.g.hud
+   this.hits.unshift(hud.hit('topHit',()=>{}))
+   if(!f.teaching&&!f.locked)this.hits.unshift(hud.hit('castleHit',()=>{}))
+   this.hits.unshift(hud.hit('exitHit',()=>{this.exitOpen=true}))
+   if(!f.teaching&&!f.locked)this.hits.unshift(hud.hit('speedHit',()=>{this.speed=3-this.speed}))
+  }
+  this.gmButton()
+ }
+}
+
+// The canvas preview needs no Creator scene loader. It switches controllers
+// at the same campaign boundaries and keeps only the live state and clock.
+class PreviewSession{
+ constructor(g){this.g=g;this.current=new StoryBoard(g,new Campaign())}
+ get c(){return this.current.c}
+ get hits(){return this.current.hits}
+ sync(){
+  const board=this.current,name=boardScene(board.c)
+  if(board.sceneName===name)return
+  const Controller=name==='Battle'?BattleBoard:StoryBoard
+  this.current=new Controller(this.g,board.c)
+  this.current.clock=board.clock
+ }
+ draw(dt){this.sync();this.current.draw(dt);this.sync()}
+ tap(x,y){this.current.tap(x,y);this.sync()}
+}
 
 const cv=document.querySelector('canvas'),ctx=cv.getContext('2d')
 const pics={}
@@ -2053,7 +2218,7 @@ for(const role of ['Battle','Build','Skip','Panel','Officer','HeroA','Soldier'])
  const pic=pics[role]=new Image()
  pic.src='assets/resources/Dialogue/'+role+'.png'
 }
-const board=new Board({
+const board=new PreviewSession({
 actionMarker(key,x,y,k){
  if(!pics[key].naturalWidth)return false
  ctx.drawImage(pics[key],x-80*k,y-82*k,160*k,188*k)

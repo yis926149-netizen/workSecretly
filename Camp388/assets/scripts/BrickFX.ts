@@ -79,10 +79,7 @@ export class CombatFX{
  pools:BrickFX[][]=[[],[]]
  templates:Prefab[]=[]
  effect:EffectAsset
- constructor(public root:Node){
-  resources.load('FX/BrickCombat',EffectAsset,(e,v)=>{if(e)console.error(e);else this.effect=v})
-  ;['RifleShot','ZombieHit'].forEach((key,i)=>resources.load('FX/'+key,Prefab,(e,v)=>{if(e)console.error(e);else this.templates[i]=v}))
- }
+ constructor(public root:Node){}
  emit(x:number,y:number,u?:number,v?:number,power=0){
   const i=u===undefined?1:0,list=this.pools[i]
   if(!this.effect||!this.templates[i])return

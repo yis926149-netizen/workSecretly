@@ -1,0 +1,8 @@
+{
+  "platform": "web-mobile",
+  "startScene": "ac2dee48-aa70-4f3b-9084-e931a4ae35e6",
+  "scenes": [
+    { "url": "db://assets/Story.scene", "uuid": "ac2dee48-aa70-4f3b-9084-e931a4ae35e6" },
+    { "url": "db://assets/Battle.scene", "uuid": "4be931b5-5388-4b69-9028-baa4f8eded87" }
+  ]
+}
