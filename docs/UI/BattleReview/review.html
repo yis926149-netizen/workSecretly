@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#31483f;color:#55381d;font:700 20px "PingFang SC",sans-serif;display:flex;text-align:center}section{width:540px;height:510px;position:relative;background:radial-gradient(ellipse at 50% 45%,#506456,transparent 77%)}section+section{border-left:1px solid #ffffff20}
+h4{margin:30px auto 0;color:#fff2d8;font-size:19px;letter-spacing:2px}small{color:#bed0c3;font-size:14px;font-weight:500}
+.b{position:relative;background:linear-gradient(var(--a),var(--b));box-shadow:inset 0 2px #ffffff75,0 6px var(--c);border-radius:5px;display:flex;align-items:center;justify-content:center}
+.gold{--a:#ffda49;--b:#ffc421;--c:#ce8317}
+.cream{--a:#fff2da;--b:#ffebc7;--c:#c49459}
+.red{--a:#ff694b;--b:#eb442d;--c:#b43420;color:white}
+.blue{--a:#14aff0;--b:#008fcc;--c:#036798;color:white}
+.b:before,.b:after{content:"";position:absolute;top:2px;bottom:0;width:var(--w,28px);background:linear-gradient(#0002,#0002) left 74%/100% 1px no-repeat,linear-gradient(#fff7,#fff7) left calc(74% + 1px)/100% 1px no-repeat}
+.b:before{left:1px;border-right:1px solid #0003;box-shadow:1px 0 #fff7}.b:after{right:1px;transform:rotate(180deg);border-right:1px solid #fff7;box-shadow:1px 0 #0003}
+.exit{width:432px;margin:102px auto 0}.title{height:78px;font-size:31px;z-index:2;--w:46px}.body{padding:36px 20px 24px;margin-top:-3px;display:block;font-size:21px}.body:before,.body:after{display:none}
+.row{display:flex;gap:16px;margin-top:28px}.row .b{flex:1;height:57px;font-size:22px;--w:23px}
+i{position:absolute;top:-10px;width:31px;height:10px;background:linear-gradient(90deg,#c98916,#ffe36a 35%,#ffc32b 70%,#d79114);box-shadow:inset 0 1px #fff8}i:first-child{right:68px}i+i{right:21px}
+.count{margin:68px auto 28px;width:380px;height:76px;gap:14px;font-size:23px;--w:25px;padding-bottom:5px}
+img{width:47px;height:47px;object-fit:contain}strong{color:#d63820;font-size:34px;vertical-align:-2px;margin-right:3px}
+.track{position:absolute;bottom:5px;background:#d6b789;width:300px;height:5px;left:40px}.track span{display:block;width:33.333%;background:#ff5935;height:100%}
+.start{margin:66px auto 26px;width:346px;height:75px;font-size:31px;letter-spacing:2px;gap:13px;--w:33px}
+</style>
+<section><h4>退出战斗确认</h4><div class=exit><div class="b gold title"><i></i><i></i>退出当前战斗？</div><div class="b cream body">将返回营地，本局进度会重置<div class=row><div class="b blue">继续战斗</div><div class="b red">退出</div></div></div></div></section>
+<section><h4>敌袭倒计时 · 开战提示</h4>
+<div class="b cream count"><img src="../../../Camp388/assets/resources/BattleHUD/zombie.png"><div>敌军将在 <strong>5</strong> 秒后抵达</div><div class=track><span></span></div></div>
+<small>备战期间显示，进度条随倒计时缩短</small>
+<div class="b gold start"><svg width="44" height="44" viewBox="0 0 44 44"><g fill="#8c421a"><path id="blade" d="M2 2L11 4 33 26 37 22 41 26 36 31 43 38 38 43 31 36 26 41 22 37 26 33 4 11Z"/><use href="#blade" transform="translate(44) scale(-1 1)"/></g></svg>战斗开始</div><small>倒计时结束后短暂弹出，自动收起</small></section>

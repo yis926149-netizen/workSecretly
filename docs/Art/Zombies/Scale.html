@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>积木僵尸 · 身高对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff3e4;color:#324c43;font-family:"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1800px;margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:1.4vw 4vw;font-size:1.4vw}header{font-weight:600;letter-spacing:.06em}b{font-size:2.3vw}svg{display:block;width:100%}text{fill:#344a41;text-anchor:middle;font-weight:600;font-size:23px}.ratio{fill:#9d4c2b;font-size:25px;font-weight:bold;font-family:Arial,sans-serif}input{width:17vw;accent-color:#3a5648;vertical-align:middle}footer{border-top:1px solid #ecdac2}button{font:inherit;background:#344a41;border:0;border-radius:.42em;color:white;padding:.5em 1.1em;cursor:pointer}output{display:inline-block;width:5em;text-align:center;font-variant-numeric:tabular-nums}
+</style><main><header><b>积木僵尸 · 身高对照</b><span>正面　/　以普通僵尸身高为基准</span></header>
+<svg viewBox="0 0 1400 820">
+<defs><clipPath id="m"><rect width="620" height="887"/></clipPath><clipPath id="s"><rect width="630" height="887"/></clipPath><clipPath id="b"><rect width="748" height="764"/></clipPath></defs>
+<g id="cast"></g>
+<path d="M40 707 H1360" stroke="#c8ae8b" stroke-width="1.7"/>
+<text x="166" y="750">小僵尸</text><text x="461" y="750">普通僵尸</text><text x="1000" y="750">胖子僵尸</text>
+<g class="ratio"><text class="ratio" x="166" y="788">0.50 ×</text><text class="ratio" x="461" y="788">1.00 ×</text><text id="bh" class="ratio" x="1000" y="788">1.35 ×</text></g>
+</svg>
+<footer><label>胖子身高　<input type="range" id="scale" min="1.05" max="1.40" step=".01" value="1.35"><output id="ratio"></output></label><button id="reset">恢复初始比例</button></footer>
+<script>
+const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
+function add(name,clip,x,cx,top,sole,w,h,factor) {
+ const g=document.createElementNS(ns,'g'),im=document.createElementNS(ns,'image');
+ im.setAttribute('href','Zombie-'+name+'.png'); im.setAttribute('width',w);im.setAttribute('height',h);
+ im.setAttribute('clip-path','url(#'+clip+')');g.append(im);$('cast').append(g);
+ const update=k=>g.setAttribute('transform','translate('+x+' 707) scale('+480*k/(sole-top)+') translate('+(-cx)+' '+(-sole)+')');
+ update(factor);return update;
+}
+add('Mini','m',166,314,63,817,1774,887,.5);
+add('Standard','s',461,330,62,811,1774,887,1);
+const change=add('Brute','b',1000,371,65,703,2058,764,1.35);
+function apply(){let k=+$('scale').value;change(k);$('bh').textContent=$('ratio').textContent=k.toFixed(2)+' ×'}
+$('scale').oninput=apply;$('reset').onclick=()=>{$('scale').value=1.35;apply()};apply();
+</script></main></html>

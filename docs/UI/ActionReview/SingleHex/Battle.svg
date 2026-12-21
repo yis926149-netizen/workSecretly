@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="160" height="188" viewBox="0 0 160 188">
+<defs>
+<linearGradient id="plastic" x2="0" y2="1"><stop stop-color="#ff6241"/><stop offset="1" stop-color="#d93017"/></linearGradient>
+<linearGradient id="stud" x2=".25" y2="1"><stop stop-color="#ff6241"/><stop offset="1" stop-color="#d93017"/></linearGradient>
+<linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff0d9"/><stop offset="1" stop-color="#ffebc8"/></linearGradient>
+<path id="hex" d="M77 10Q80 8 83 10L141 43Q144 45 144 49V115Q144 119 141 121L83 154Q80 156 77 154L19 121Q16 119 16 115V49Q16 45 19 43Z"/>
+<radialGradient id="glow" cx=".28" cy=".14" r=".86"><stop stop-color="#fff" stop-opacity=".42"/><stop offset=".52" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<polygon id="face" points="0,-10 8.660254,-5 8.660254,5 0,10 -8.660254,5 -8.660254,-5"/>
+<g id="knob"><use href="#face" y="2.6" fill="#982514" opacity=".74"/><use href="#face" fill="url(#stud)"/><use href="#face" fill="url(#glow)"/></g>
+<filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="1.9" flood-color="#532901" flood-opacity=".23"/></filter>
+</defs>
+<g filter="url(#lift)">
+<path fill="#c3a178" d="M56 154H104L80 185Z"/><path fill="#ffebc8" d="M55 149H105L80 180Z"/>
+<use href="#hex" y="7" fill="#cfaf84"/>
+<use href="#hex" fill="url(#cream)" stroke="#b89367" stroke-width="2"/>
+<path d="M19 49V47L80 12L141 47V49" stroke="#fffaf3" fill="none" stroke-width="1.5" opacity=".58"/>
+<use href="#hex" transform="translate(80 82) scale(.875) translate(-80 -82)" fill="url(#plastic)" stroke="#982514" stroke-width="3"/>
+</g>
+<use href="#knob" x="80" y="36"/>
+<g filter="url(#lift)"><defs><g id="blade"><path fill="#fffdf5" d="M-7 29V-34L0-48L7-34V29Z"/><path fill="#f4dfc1" d="M0-48L7-34V29H0Z"/><path fill="#eacba2" d="M-6 31H6V46H-6Z"/><path fill="#fff0d9" d="M-17 24H17V33H-17Z"/><rect x="-8" y="43" width="16" height="8" rx="1.5" fill="#ffebc8"/></g></defs>
+ <g transform="translate(80 86) scale(.88)"><use href="#blade" transform="rotate(-45)"/><use href="#blade" transform="rotate(45)"/></g></g></svg>

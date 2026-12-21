@@ -1,0 +1,50 @@
+[
+  {
+    "__type__": "cc.Prefab",
+    "_name": "RifleShot",
+    "data": {
+      "__id__": 1
+    },
+    "persistent": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "RifleShot",
+    "_active": true,
+    "_children": [],
+    "_components": [
+      {
+        "__id__": 2
+      }
+    ],
+    "_prefab": {
+      "__id__": 3
+    },
+    "_layer": 1073741824
+  },
+  {
+    "__type__": "43ff8QsSCxN9r+ZhOOShiXk",
+    "node": {
+      "__id__": 1
+    },
+    "_enabled": true,
+    "impact": false,
+    "__prefab": {
+      "__id__": 4
+    }
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 1
+    },
+    "asset": {
+      "__id__": 0
+    },
+    "fileId": "b1b301727b7b49b2ba66cb"
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "cd5459690b3444398ec6a4"
+  }
+]

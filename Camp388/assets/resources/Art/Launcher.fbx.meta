@@ -1,0 +1,147 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91",
+  "files": [],
+  "subMetas": {
+    "90353": {
+      "importer": "gltf-material",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@90353",
+      "displayName": "",
+      "id": "90353",
+      "name": "Inset.material",
+      "userData": {
+        "gltfIndex": 3
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f42ce": {
+      "importer": "gltf-mesh",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@f42ce",
+      "displayName": "",
+      "id": "f42ce",
+      "name": "Toy_LOD.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 1120
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c4586": {
+      "importer": "gltf-material",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@c4586",
+      "displayName": "",
+      "id": "c4586",
+      "name": "Accent.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "fe317": {
+      "importer": "gltf-material",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@fe317",
+      "displayName": "",
+      "id": "fe317",
+      "name": "Olive.material",
+      "userData": {
+        "gltfIndex": 1
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "39d40": {
+      "importer": "gltf-material",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@39d40",
+      "displayName": "",
+      "id": "39d40",
+      "name": "Chocolate.material",
+      "userData": {
+        "gltfIndex": 2
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c9307": {
+      "importer": "gltf-scene",
+      "uuid": "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@c9307",
+      "displayName": "",
+      "id": "c9307",
+      "name": "Launcher.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@f42ce"
+      ],
+      "skeletons": [],
+      "textures": [],
+      "materials": [
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@c4586",
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@fe317",
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@39d40",
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@90353"
+      ],
+      "scenes": [
+        "fe7c4e22-fdc0-4014-9e4d-3b2cc7503d91@c9307"
+      ]
+    }
+  }
+}

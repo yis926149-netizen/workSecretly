@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><g id="board">
+<path d="M3 24L37 3L57 10V17L23 38L3 31Z" fill="#99461f"/>
+<path d="M3 24L37 3L57 10L23 31Z" fill="#f39a43"/>
+<path d="M3 24L23 31V38L3 31Z" fill="#c6652d"/>
+<path d="M13 23L28 14M32 19L45 11" stroke="#c6652d" stroke-width="2.2" stroke-linecap="round"/>
+</g></defs>
+<use href="#board" x="1" y="22"/>
+<use href="#board" x="5" y="12"/>
+<use href="#board" x="0" y="1"/>
+</svg>

@@ -1,0 +1,679 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "30b41c58-8240-44b5-9615-338e68d6587e",
+  "files": [],
+  "subMetas": {
+    "32508": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@32508",
+      "displayName": "",
+      "id": "32508",
+      "name": "Crate Icon Lit.material",
+      "userData": {
+        "gltfIndex": 7
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "33532": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@33532",
+      "displayName": "",
+      "id": "33532",
+      "name": "Cylinder.007.mesh",
+      "userData": {
+        "gltfIndex": 7,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "fe8fa": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@fe8fa",
+      "displayName": "",
+      "id": "fe8fa",
+      "name": "Barrel_Back.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 880
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "67f1b": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@67f1b",
+      "displayName": "",
+      "id": "67f1b",
+      "name": "Barrel_Front.mesh",
+      "userData": {
+        "gltfIndex": 1,
+        "triangleCount": 880
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "a86d0": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@a86d0",
+      "displayName": "",
+      "id": "a86d0",
+      "name": "Crate_Green_Lower_Low.mesh",
+      "userData": {
+        "gltfIndex": 2,
+        "triangleCount": 12
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "d4106": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@d4106",
+      "displayName": "",
+      "id": "d4106",
+      "name": "Crate_Green_Upper_Low.mesh",
+      "userData": {
+        "gltfIndex": 3,
+        "triangleCount": 12
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ce9c1": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@ce9c1",
+      "displayName": "",
+      "id": "ce9c1",
+      "name": "Crate_Ochre_Back_Low.mesh",
+      "userData": {
+        "gltfIndex": 4,
+        "triangleCount": 12
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8a5de": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@8a5de",
+      "displayName": "",
+      "id": "8a5de",
+      "name": "Crate_Ochre_Front_Low.mesh",
+      "userData": {
+        "gltfIndex": 5,
+        "triangleCount": 12
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "10a81": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@10a81",
+      "displayName": "",
+      "id": "10a81",
+      "name": "Cylinder.006.mesh",
+      "userData": {
+        "gltfIndex": 6,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ca6da": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@ca6da",
+      "displayName": "",
+      "id": "ca6da",
+      "name": "Cylinder.011.mesh",
+      "userData": {
+        "gltfIndex": 8,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2048a": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@2048a",
+      "displayName": "",
+      "id": "2048a",
+      "name": "Cylinder.015.mesh",
+      "userData": {
+        "gltfIndex": 9,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "5acf1": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@5acf1",
+      "displayName": "",
+      "id": "5acf1",
+      "name": "Cylinder.019.mesh",
+      "userData": {
+        "gltfIndex": 10,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "0a577": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@0a577",
+      "displayName": "",
+      "id": "0a577",
+      "name": "Cylinder.023.mesh",
+      "userData": {
+        "gltfIndex": 11,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c2ad6": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@c2ad6",
+      "displayName": "",
+      "id": "c2ad6",
+      "name": "Hex_Roof_Sand_Fascia.mesh",
+      "userData": {
+        "gltfIndex": 12,
+        "triangleCount": 2952
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f1430": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@f1430",
+      "displayName": "",
+      "id": "f1430",
+      "name": "Post_Round_1_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 13,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "b683b": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@b683b",
+      "displayName": "",
+      "id": "b683b",
+      "name": "Post_Round_2_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 14,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2a149": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@2a149",
+      "displayName": "",
+      "id": "2a149",
+      "name": "Post_Round_3_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 15,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f7caa": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@f7caa",
+      "displayName": "",
+      "id": "f7caa",
+      "name": "Post_Round_4_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 16,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "6f130": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@6f130",
+      "displayName": "",
+      "id": "6f130",
+      "name": "Post_Round_5_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 17,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "98e3b": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@98e3b",
+      "displayName": "",
+      "id": "98e3b",
+      "name": "Post_Round_6_Continuous.mesh",
+      "userData": {
+        "gltfIndex": 18,
+        "triangleCount": 384
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "98e63": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@98e63",
+      "displayName": "",
+      "id": "98e63",
+      "name": "Roof_Six_Sectors_And_Studs.mesh",
+      "userData": {
+        "gltfIndex": 19,
+        "triangleCount": 7848
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "a8f8b": {
+      "importer": "gltf-mesh",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@a8f8b",
+      "displayName": "",
+      "id": "a8f8b",
+      "name": "Supply_Crate_Emblem.mesh",
+      "userData": {
+        "gltfIndex": 20,
+        "triangleCount": 252
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "48b02": {
+      "importer": "gltf-embeded-image",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@48b02",
+      "displayName": "",
+      "id": "48b02",
+      "name": "base_color_texture.image",
+      "userData": {
+        "gltfIndex": 0,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "7d6ab": {
+      "importer": "texture",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@7d6ab",
+      "displayName": "",
+      "id": "7d6ab",
+      "name": "base_color_texture.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "30b41c58-8240-44b5-9615-338e68d6587e@48b02"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "682c9": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@682c9",
+      "displayName": "",
+      "id": "682c9",
+      "name": "Cargo Moss.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8fa81": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@8fa81",
+      "displayName": "",
+      "id": "8fa81",
+      "name": "Barrel Lid.material",
+      "userData": {
+        "gltfIndex": 1
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "eb9c2": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@eb9c2",
+      "displayName": "",
+      "id": "eb9c2",
+      "name": "Structural Olive.material",
+      "userData": {
+        "gltfIndex": 2
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "aa502": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@aa502",
+      "displayName": "",
+      "id": "aa502",
+      "name": "Crates_Painted_Recesses.material",
+      "userData": {
+        "gltfIndex": 3
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "62d41": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@62d41",
+      "displayName": "",
+      "id": "62d41",
+      "name": "Warm Sand.material",
+      "userData": {
+        "gltfIndex": 4
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "66fec": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@66fec",
+      "displayName": "",
+      "id": "66fec",
+      "name": "Roof Olive Drab.material",
+      "userData": {
+        "gltfIndex": 5
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "7a2c9": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@7a2c9",
+      "displayName": "",
+      "id": "7a2c9",
+      "name": "Supply Sign Yellow.material",
+      "userData": {
+        "gltfIndex": 6
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c36d9": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@c36d9",
+      "displayName": "",
+      "id": "c36d9",
+      "name": "Crate Icon Front.material",
+      "userData": {
+        "gltfIndex": 8
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "40e66": {
+      "importer": "gltf-material",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@40e66",
+      "displayName": "",
+      "id": "40e66",
+      "name": "Crate Icon Side.material",
+      "userData": {
+        "gltfIndex": 9
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c84e0": {
+      "importer": "gltf-scene",
+      "uuid": "30b41c58-8240-44b5-9615-338e68d6587e@c84e0",
+      "displayName": "",
+      "id": "c84e0",
+      "name": "Supply.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [
+      {
+        "name": "base_color_texture",
+        "uri": "30b41c58-8240-44b5-9615-338e68d6587e@48b02"
+      }
+    ],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "30b41c58-8240-44b5-9615-338e68d6587e@fe8fa",
+        "30b41c58-8240-44b5-9615-338e68d6587e@67f1b",
+        "30b41c58-8240-44b5-9615-338e68d6587e@a86d0",
+        "30b41c58-8240-44b5-9615-338e68d6587e@d4106",
+        "30b41c58-8240-44b5-9615-338e68d6587e@ce9c1",
+        "30b41c58-8240-44b5-9615-338e68d6587e@8a5de",
+        "30b41c58-8240-44b5-9615-338e68d6587e@10a81",
+        "30b41c58-8240-44b5-9615-338e68d6587e@33532",
+        "30b41c58-8240-44b5-9615-338e68d6587e@ca6da",
+        "30b41c58-8240-44b5-9615-338e68d6587e@2048a",
+        "30b41c58-8240-44b5-9615-338e68d6587e@5acf1",
+        "30b41c58-8240-44b5-9615-338e68d6587e@0a577",
+        "30b41c58-8240-44b5-9615-338e68d6587e@c2ad6",
+        "30b41c58-8240-44b5-9615-338e68d6587e@f1430",
+        "30b41c58-8240-44b5-9615-338e68d6587e@b683b",
+        "30b41c58-8240-44b5-9615-338e68d6587e@2a149",
+        "30b41c58-8240-44b5-9615-338e68d6587e@f7caa",
+        "30b41c58-8240-44b5-9615-338e68d6587e@6f130",
+        "30b41c58-8240-44b5-9615-338e68d6587e@98e3b",
+        "30b41c58-8240-44b5-9615-338e68d6587e@98e63",
+        "30b41c58-8240-44b5-9615-338e68d6587e@a8f8b"
+      ],
+      "skeletons": [],
+      "textures": [
+        "30b41c58-8240-44b5-9615-338e68d6587e@7d6ab"
+      ],
+      "materials": [
+        "30b41c58-8240-44b5-9615-338e68d6587e@682c9",
+        "30b41c58-8240-44b5-9615-338e68d6587e@8fa81",
+        "30b41c58-8240-44b5-9615-338e68d6587e@eb9c2",
+        "30b41c58-8240-44b5-9615-338e68d6587e@aa502",
+        "30b41c58-8240-44b5-9615-338e68d6587e@62d41",
+        "30b41c58-8240-44b5-9615-338e68d6587e@66fec",
+        "30b41c58-8240-44b5-9615-338e68d6587e@7a2c9",
+        "30b41c58-8240-44b5-9615-338e68d6587e@32508",
+        "30b41c58-8240-44b5-9615-338e68d6587e@c36d9",
+        "30b41c58-8240-44b5-9615-338e68d6587e@40e66"
+      ],
+      "scenes": [
+        "30b41c58-8240-44b5-9615-338e68d6587e@c84e0"
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="160" height="188" viewBox="0 0 160 188">
+<defs>
+<linearGradient id="plastic" x2="0" y2="1"><stop stop-color="#ff6241"/><stop offset="1" stop-color="#d93017"/></linearGradient>
+<linearGradient id="stud"><stop stop-color="#982514"/><stop offset=".22" stop-color="#ff6241"/><stop offset=".65" stop-color="#ff6241"/><stop offset="1" stop-color="#d93017"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff3a7"/><stop offset="1" stop-color="#ffc546"/></linearGradient>
+<path id="hex" d="M77 10Q80 8 83 10L141 43Q144 45 144 49V115Q144 119 141 121L83 154Q80 156 77 154L19 121Q16 119 16 115V49Q16 45 19 43Z"/>
+<g id="knob"><rect width="26" height="30" rx="3" fill="url(#stud)"/><path d="M3 1.4H23" stroke="#fff" stroke-opacity=".52" stroke-width="2"/></g>
+<filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="1" flood-color="#532901" flood-opacity=".32"/></filter>
+</defs>
+<g filter="url(#lift)">
+<use href="#knob" x="40" y="11"/><use href="#knob" x="94" y="11"/>
+<path fill="#bb7218" d="M56 154H104L80 185Z"/><path fill="#ffde62" d="M55 149H105L80 180Z"/>
+<use href="#hex" y="7" fill="#b96912"/>
+<use href="#hex" fill="url(#gold)" stroke="#b57720" stroke-width="2"/>
+<path d="M19 49V47L80 12L141 47V49" stroke="#fff9d3" fill="none" stroke-width="2.5"/>
+<use href="#hex" transform="translate(80 82) scale(.875) translate(-80 -82)" fill="url(#plastic)" stroke="#982514" stroke-width="3"/>
+</g>
+<g filter="url(#lift)"><defs><g id="blade"><path fill="#fff9de" d="M-7 29V-34L0-48L7-34V29Z"/><path fill="#ffe9bd" d="M0-48L7-34V29H0Z"/><path fill="#ffbc28" d="M-6 31H6V46H-6Z"/><path fill="#ffe373" d="M-17 24H17V33H-17Z"/><rect x="-8" y="43" width="16" height="8" rx="1.5" fill="#ffcf38"/></g></defs>
+ <g transform="translate(80 82) scale(.88)"><use href="#blade" transform="rotate(-45)"/><use href="#blade" transform="rotate(45)"/></g></g></svg>

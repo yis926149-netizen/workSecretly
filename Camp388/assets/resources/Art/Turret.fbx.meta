@@ -1,0 +1,184 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082",
+  "files": [],
+  "subMetas": {
+    "57190": {
+      "importer": "gltf-mesh",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@57190",
+      "displayName": "",
+      "id": "57190",
+      "name": "Pitch.mesh",
+      "userData": {
+        "gltfIndex": 2,
+        "triangleCount": 720
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "79e9d": {
+      "importer": "gltf-mesh",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@79e9d",
+      "displayName": "",
+      "id": "79e9d",
+      "name": "Base.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 332
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "7d034": {
+      "importer": "gltf-mesh",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@7d034",
+      "displayName": "",
+      "id": "7d034",
+      "name": "Yaw.mesh",
+      "userData": {
+        "gltfIndex": 1,
+        "triangleCount": 376
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "48b02": {
+      "importer": "gltf-embeded-image",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@48b02",
+      "displayName": "",
+      "id": "48b02",
+      "name": "base_color_texture.image",
+      "userData": {
+        "gltfIndex": 0,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "7d6ab": {
+      "importer": "texture",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@7d6ab",
+      "displayName": "",
+      "id": "7d6ab",
+      "name": "base_color_texture.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "bbca1cf4-a382-48f9-a566-2ecda284c082@48b02"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8e674": {
+      "importer": "gltf-material",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@8e674",
+      "displayName": "",
+      "id": "8e674",
+      "name": "Turret • Atlas.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8b215": {
+      "importer": "gltf-scene",
+      "uuid": "bbca1cf4-a382-48f9-a566-2ecda284c082@8b215",
+      "displayName": "",
+      "id": "8b215",
+      "name": "Turret.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [
+      {
+        "name": "base_color_texture",
+        "uri": "bbca1cf4-a382-48f9-a566-2ecda284c082@48b02"
+      }
+    ],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@79e9d",
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@7d034",
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@57190"
+      ],
+      "skeletons": [],
+      "textures": [
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@7d6ab"
+      ],
+      "materials": [
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@8e674"
+      ],
+      "scenes": [
+        "bbca1cf4-a382-48f9-a566-2ecda284c082@8b215"
+      ]
+    }
+  }
+}

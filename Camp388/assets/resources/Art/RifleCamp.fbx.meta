@@ -1,0 +1,146 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89",
+  "files": [],
+  "subMetas": {
+    "25193": {
+      "importer": "gltf-mesh",
+      "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@25193",
+      "displayName": "",
+      "id": "25193",
+      "name": "01 • Hex perimeter.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 1828
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "48b02": {
+      "importer": "gltf-embeded-image",
+      "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@48b02",
+      "displayName": "",
+      "id": "48b02",
+      "name": "base_color_texture.image",
+      "userData": {
+        "gltfIndex": 0,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "7d6ab": {
+      "importer": "texture",
+      "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@7d6ab",
+      "displayName": "",
+      "id": "7d6ab",
+      "name": "base_color_texture.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@48b02"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ec7cf": {
+      "importer": "gltf-material",
+      "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@ec7cf",
+      "displayName": "",
+      "id": "ec7cf",
+      "name": "Camp • Atlas.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "65c01": {
+      "importer": "gltf-scene",
+      "uuid": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@65c01",
+      "displayName": "",
+      "id": "65c01",
+      "name": "RifleCamp.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [
+      {
+        "name": "base_color_texture",
+        "uri": "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@48b02"
+      }
+    ],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@25193"
+      ],
+      "skeletons": [],
+      "textures": [
+        "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@7d6ab"
+      ],
+      "materials": [
+        "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@ec7cf"
+      ],
+      "scenes": [
+        "98e405c2-47cf-47f4-9e5e-d20f2cba1d89@65c01"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="9" y1="-15" x2="25" y2="9"><stop stop-color="#ffb34d"/><stop offset=".45" stop-color="#cd6423"/><stop offset="1" stop-color="#843615"/></linearGradient>
+<g id="log" stroke="#692f12" stroke-width="3.5" stroke-linejoin="round">
+<path d="M-8-13L22-33C38-42 54-17 39-7L9 13Z" fill="url(#wood)"/>
+<path d="M4-15L25-29" stroke="#ffc071" stroke-width="4" stroke-linecap="round"/>
+<circle r="15.5" fill="#ffcd80"/>
+<circle r="8" fill="#ffe1a0" stroke="#ca752e"/>
+</g></defs>
+<use href="#log" x="20" y="61"/>
+<use href="#log" x="47" y="74"/>
+<use href="#log" x="35" y="40"/>
+</svg>

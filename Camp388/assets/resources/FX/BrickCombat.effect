@@ -1,0 +1,54 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: brick-vs:vert
+      frag: brick-fs:frag
+      rasterizerState:
+        cullMode: back
+      depthStencilState:
+        depthTest: true
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        fxParams: { value: [0, 0, 0, 0] }
+}%
+CCProgram brick-vs %{
+ precision highp float;
+ #include <builtin/uniforms/cc-global>
+ #include <builtin/uniforms/cc-local>
+ in vec3 a_position;
+ in vec3 a_normal;
+ in vec2 a_texCoord;
+ out vec2 v_uv;
+ out float v_light;
+ vec4 vert(){
+   v_uv=a_texCoord;
+   v_light=0.62+0.38*dot(normalize(mat3(cc_matWorld)*a_normal),normalize(vec3(-0.4,0.8,0.5)));
+   return cc_matViewProj*cc_matWorld*vec4(a_position,1.0);
+ }
+}%
+CCProgram brick-fs %{
+ precision highp float;
+ in vec2 v_uv;
+ in float v_light;
+ uniform FX { vec4 fxParams; };
+ vec4 frag(){
+   vec2 p=v_uv*2.0-1.0;
+   float t=fxParams.y;
+   float edge=max(abs(p.x),abs(p.y));
+   if(fxParams.x>1.5){
+     vec3 green=mix(vec3(0.08,0.72,0.18),vec3(0.66,1.0,0.11),fxParams.z);
+     return vec4(green*v_light+0.14*smoothstep(0.72,1.0,edge),1.0-smoothstep(0.68,1.0,t));
+   }
+   if(fxParams.x>0.5)return vec4(1.0,0.91,0.48,0.96);
+   float r=length(p);
+   float rays=pow(abs(cos(atan(p.y,p.x+0.0001)*4.0+t*0.6)),7.0);
+   float a=1.0-smoothstep(0.05,0.48+0.51*rays,r);
+   return vec4(mix(vec3(1.0,0.32,0.02),vec3(1.0,1.0,0.84),1.0-smoothstep(0.04,0.39,r)),a*(1.0-t));
+ }
+}%

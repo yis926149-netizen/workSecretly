@@ -1,0 +1,1174 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "54c691f0-d250-4296-90f0-c4f22de83348",
+  "files": [
+    "__original-animation-0.bin",
+    "__original-animation-1.bin",
+    "__original-animation-2.bin"
+  ],
+  "subMetas": {
+    "30732": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@30732",
+      "displayName": "",
+      "id": "30732",
+      "name": "UnnamedSkeleton-0.skeleton",
+      "userData": {
+        "gltfIndex": 0,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "35105": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@35105",
+      "displayName": "",
+      "id": "35105",
+      "name": "Continuous Webbing.mesh",
+      "userData": {
+        "gltfIndex": 7,
+        "triangleCount": 304
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "62756": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@62756",
+      "displayName": "",
+      "id": "62756",
+      "name": "UnnamedSkeleton-5.skeleton",
+      "userData": {
+        "gltfIndex": 5,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "90896": {
+      "importer": "texture",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@90896",
+      "displayName": "",
+      "id": "90896",
+      "name": "base_color_texture-4.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "54c691f0-d250-4296-90f0-c4f22de83348@a3593"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "70e63": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@70e63",
+      "displayName": "",
+      "id": "70e63",
+      "name": "Buckle and clips.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 316
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "9169c": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@9169c",
+      "displayName": "",
+      "id": "9169c",
+      "name": "Chinstrap.001.mesh",
+      "userData": {
+        "gltfIndex": 1,
+        "triangleCount": 84
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "af46c": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@af46c",
+      "displayName": "",
+      "id": "af46c",
+      "name": "Front pouch -1.mesh",
+      "userData": {
+        "gltfIndex": 2,
+        "triangleCount": 60
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "19c6b": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@19c6b",
+      "displayName": "",
+      "id": "19c6b",
+      "name": "Front pouch 1.mesh",
+      "userData": {
+        "gltfIndex": 3,
+        "triangleCount": 60
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "cbecd": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@cbecd",
+      "displayName": "",
+      "id": "cbecd",
+      "name": "Hair.001.mesh",
+      "userData": {
+        "gltfIndex": 4,
+        "triangleCount": 108
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "22afc": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@22afc",
+      "displayName": "",
+      "id": "22afc",
+      "name": "Hand.L.mesh",
+      "userData": {
+        "gltfIndex": 5,
+        "triangleCount": 208
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "4ee07": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@4ee07",
+      "displayName": "",
+      "id": "4ee07",
+      "name": "Hand.R.mesh",
+      "userData": {
+        "gltfIndex": 6,
+        "triangleCount": 208
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ce2d9": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@ce2d9",
+      "displayName": "",
+      "id": "ce2d9",
+      "name": "Helmet_Shell.mesh",
+      "userData": {
+        "gltfIndex": 8,
+        "triangleCount": 640
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "66e8d": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@66e8d",
+      "displayName": "",
+      "id": "66e8d",
+      "name": "Mantle.L.mesh",
+      "userData": {
+        "gltfIndex": 9,
+        "triangleCount": 204
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "9090d": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@9090d",
+      "displayName": "",
+      "id": "9090d",
+      "name": "Mantle.R.mesh",
+      "userData": {
+        "gltfIndex": 10,
+        "triangleCount": 204
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "9a226": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@9a226",
+      "displayName": "",
+      "id": "9a226",
+      "name": "Rear pouch -1.mesh",
+      "userData": {
+        "gltfIndex": 11,
+        "triangleCount": 60
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2d759": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@2d759",
+      "displayName": "",
+      "id": "2d759",
+      "name": "Rear pouch 1.mesh",
+      "userData": {
+        "gltfIndex": 12,
+        "triangleCount": 60
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c0a72": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@c0a72",
+      "displayName": "",
+      "id": "c0a72",
+      "name": "Shared_Head_Tripo_Quad.mesh",
+      "userData": {
+        "gltfIndex": 13,
+        "triangleCount": 4276
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "e5600": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@e5600",
+      "displayName": "",
+      "id": "e5600",
+      "name": "Sleeve.L.001.mesh",
+      "userData": {
+        "gltfIndex": 14,
+        "triangleCount": 144
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "095dd": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@095dd",
+      "displayName": "",
+      "id": "095dd",
+      "name": "Sleeve.R.001.mesh",
+      "userData": {
+        "gltfIndex": 15,
+        "triangleCount": 144
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "03048": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@03048",
+      "displayName": "",
+      "id": "03048",
+      "name": "Trousers.L.001.mesh",
+      "userData": {
+        "gltfIndex": 16,
+        "triangleCount": 176
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "dec92": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@dec92",
+      "displayName": "",
+      "id": "dec92",
+      "name": "Trousers.R.001.mesh",
+      "userData": {
+        "gltfIndex": 17,
+        "triangleCount": 176
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "7fdb7": {
+      "importer": "gltf-mesh",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@7fdb7",
+      "displayName": "",
+      "id": "7fdb7",
+      "name": "Tunic.mesh",
+      "userData": {
+        "gltfIndex": 18,
+        "triangleCount": 92
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "939ef": {
+      "importer": "gltf-animation",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@939ef",
+      "displayName": "",
+      "id": "939ef",
+      "name": "Trooper|Trooper_Idle.animation",
+      "userData": {
+        "gltfIndex": 0,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 2
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "9fa25": {
+      "importer": "gltf-animation",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@9fa25",
+      "displayName": "",
+      "id": "9fa25",
+      "name": "Trooper|Trooper_Run_InPlace.animation",
+      "userData": {
+        "gltfIndex": 1,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 0.75
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "4936f": {
+      "importer": "gltf-animation",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@4936f",
+      "displayName": "",
+      "id": "4936f",
+      "name": "Trooper|Trooper_Walk_InPlace.animation",
+      "userData": {
+        "gltfIndex": 2,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 1.0833333730697632
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "f1394": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@f1394",
+      "displayName": "",
+      "id": "f1394",
+      "name": "UnnamedSkeleton-1.skeleton",
+      "userData": {
+        "gltfIndex": 1,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "75ee4": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@75ee4",
+      "displayName": "",
+      "id": "75ee4",
+      "name": "UnnamedSkeleton-2.skeleton",
+      "userData": {
+        "gltfIndex": 2,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "a72ab": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@a72ab",
+      "displayName": "",
+      "id": "a72ab",
+      "name": "UnnamedSkeleton-3.skeleton",
+      "userData": {
+        "gltfIndex": 3,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2224c": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@2224c",
+      "displayName": "",
+      "id": "2224c",
+      "name": "UnnamedSkeleton-4.skeleton",
+      "userData": {
+        "gltfIndex": 4,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "7d08b": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@7d08b",
+      "displayName": "",
+      "id": "7d08b",
+      "name": "UnnamedSkeleton-6.skeleton",
+      "userData": {
+        "gltfIndex": 6,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "b5902": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@b5902",
+      "displayName": "",
+      "id": "b5902",
+      "name": "UnnamedSkeleton-7.skeleton",
+      "userData": {
+        "gltfIndex": 7,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2d5df": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@2d5df",
+      "displayName": "",
+      "id": "2d5df",
+      "name": "UnnamedSkeleton-8.skeleton",
+      "userData": {
+        "gltfIndex": 8,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8feb8": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@8feb8",
+      "displayName": "",
+      "id": "8feb8",
+      "name": "UnnamedSkeleton-9.skeleton",
+      "userData": {
+        "gltfIndex": 9,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ad32d": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@ad32d",
+      "displayName": "",
+      "id": "ad32d",
+      "name": "UnnamedSkeleton-10.skeleton",
+      "userData": {
+        "gltfIndex": 10,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "df8aa": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@df8aa",
+      "displayName": "",
+      "id": "df8aa",
+      "name": "UnnamedSkeleton-11.skeleton",
+      "userData": {
+        "gltfIndex": 11,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2bf59": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@2bf59",
+      "displayName": "",
+      "id": "2bf59",
+      "name": "UnnamedSkeleton-12.skeleton",
+      "userData": {
+        "gltfIndex": 12,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "531c4": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@531c4",
+      "displayName": "",
+      "id": "531c4",
+      "name": "UnnamedSkeleton-13.skeleton",
+      "userData": {
+        "gltfIndex": 13,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "1c110": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@1c110",
+      "displayName": "",
+      "id": "1c110",
+      "name": "UnnamedSkeleton-14.skeleton",
+      "userData": {
+        "gltfIndex": 14,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "0e3d2": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@0e3d2",
+      "displayName": "",
+      "id": "0e3d2",
+      "name": "UnnamedSkeleton-15.skeleton",
+      "userData": {
+        "gltfIndex": 15,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "14d80": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@14d80",
+      "displayName": "",
+      "id": "14d80",
+      "name": "UnnamedSkeleton-16.skeleton",
+      "userData": {
+        "gltfIndex": 16,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "bf9eb": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@bf9eb",
+      "displayName": "",
+      "id": "bf9eb",
+      "name": "UnnamedSkeleton-17.skeleton",
+      "userData": {
+        "gltfIndex": 17,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "a3981": {
+      "importer": "gltf-skeleton",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@a3981",
+      "displayName": "",
+      "id": "a3981",
+      "name": "UnnamedSkeleton-18.skeleton",
+      "userData": {
+        "gltfIndex": 18,
+        "jointsLength": 11
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "5e49e": {
+      "importer": "gltf-embeded-image",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@5e49e",
+      "displayName": "",
+      "id": "5e49e",
+      "name": "base_color_texture-0.image",
+      "userData": {
+        "gltfIndex": 0,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "2af03": {
+      "importer": "gltf-embeded-image",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@2af03",
+      "displayName": "",
+      "id": "2af03",
+      "name": "roughness_texture-1.image",
+      "userData": {
+        "gltfIndex": 1,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "0991f": {
+      "importer": "gltf-embeded-image",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@0991f",
+      "displayName": "",
+      "id": "0991f",
+      "name": "base_color_texture-2.image",
+      "userData": {
+        "gltfIndex": 2,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "6d5fd": {
+      "importer": "gltf-embeded-image",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@6d5fd",
+      "displayName": "",
+      "id": "6d5fd",
+      "name": "roughness_texture-3.image",
+      "userData": {
+        "gltfIndex": 3,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "a3593": {
+      "importer": "gltf-embeded-image",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@a3593",
+      "displayName": "",
+      "id": "a3593",
+      "name": "base_color_texture-4.image",
+      "userData": {
+        "gltfIndex": 4,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "0a1ef": {
+      "importer": "texture",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@0a1ef",
+      "displayName": "",
+      "id": "0a1ef",
+      "name": "base_color_texture-0.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "54c691f0-d250-4296-90f0-c4f22de83348@5e49e"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "947de": {
+      "importer": "texture",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@947de",
+      "displayName": "",
+      "id": "947de",
+      "name": "roughness_texture-1.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "54c691f0-d250-4296-90f0-c4f22de83348@2af03"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "b8518": {
+      "importer": "texture",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@b8518",
+      "displayName": "",
+      "id": "b8518",
+      "name": "base_color_texture-2.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "54c691f0-d250-4296-90f0-c4f22de83348@0991f"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "4ebe7": {
+      "importer": "texture",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@4ebe7",
+      "displayName": "",
+      "id": "4ebe7",
+      "name": "roughness_texture-3.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "54c691f0-d250-4296-90f0-c4f22de83348@6d5fd"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "90b70": {
+      "importer": "gltf-material",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@90b70",
+      "displayName": "",
+      "id": "90b70",
+      "name": "Infantry_Painted_Atlas.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "1e71d": {
+      "importer": "gltf-material",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@1e71d",
+      "displayName": "",
+      "id": "1e71d",
+      "name": "Upgrade_Helmet_Shell.material",
+      "userData": {
+        "gltfIndex": 1
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "ae849": {
+      "importer": "gltf-material",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@ae849",
+      "displayName": "",
+      "id": "ae849",
+      "name": "Tripo_Head_PBR.material",
+      "userData": {
+        "gltfIndex": 2
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c5ba8": {
+      "importer": "gltf-scene",
+      "uuid": "54c691f0-d250-4296-90f0-c4f22de83348@c5ba8",
+      "displayName": "",
+      "id": "c5ba8",
+      "name": "Trooper.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [
+      {
+        "name": "base_color_texture",
+        "uri": "54c691f0-d250-4296-90f0-c4f22de83348@5e49e"
+      },
+      {
+        "name": "roughness_texture",
+        "uri": "54c691f0-d250-4296-90f0-c4f22de83348@2af03"
+      },
+      {
+        "name": "base_color_texture",
+        "uri": "54c691f0-d250-4296-90f0-c4f22de83348@0991f"
+      },
+      {
+        "name": "roughness_texture",
+        "uri": "54c691f0-d250-4296-90f0-c4f22de83348@6d5fd"
+      },
+      {
+        "name": "base_color_texture",
+        "uri": "54c691f0-d250-4296-90f0-c4f22de83348@a3593"
+      }
+    ],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "animationImportSettings": [
+      {
+        "name": "Trooper|Trooper_Idle",
+        "duration": 2,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "Trooper|Trooper_Idle",
+            "from": 0,
+            "to": 2,
+            "wrapMode": 2,
+            "previousId": "939ef"
+          }
+        ]
+      },
+      {
+        "name": "Trooper|Trooper_Run_InPlace",
+        "duration": 0.75,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "Trooper|Trooper_Run_InPlace",
+            "from": 0,
+            "to": 0.75,
+            "wrapMode": 2,
+            "previousId": "9fa25"
+          }
+        ]
+      },
+      {
+        "name": "Trooper|Trooper_Walk_InPlace",
+        "duration": 1.0833333730697632,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "Trooper|Trooper_Walk_InPlace",
+            "from": 0,
+            "to": 1.0833333730697632,
+            "wrapMode": 2,
+            "previousId": "4936f"
+          }
+        ]
+      }
+    ],
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "54c691f0-d250-4296-90f0-c4f22de83348@70e63",
+        "54c691f0-d250-4296-90f0-c4f22de83348@9169c",
+        "54c691f0-d250-4296-90f0-c4f22de83348@af46c",
+        "54c691f0-d250-4296-90f0-c4f22de83348@19c6b",
+        "54c691f0-d250-4296-90f0-c4f22de83348@cbecd",
+        "54c691f0-d250-4296-90f0-c4f22de83348@22afc",
+        "54c691f0-d250-4296-90f0-c4f22de83348@4ee07",
+        "54c691f0-d250-4296-90f0-c4f22de83348@35105",
+        "54c691f0-d250-4296-90f0-c4f22de83348@ce2d9",
+        "54c691f0-d250-4296-90f0-c4f22de83348@66e8d",
+        "54c691f0-d250-4296-90f0-c4f22de83348@9090d",
+        "54c691f0-d250-4296-90f0-c4f22de83348@9a226",
+        "54c691f0-d250-4296-90f0-c4f22de83348@2d759",
+        "54c691f0-d250-4296-90f0-c4f22de83348@c0a72",
+        "54c691f0-d250-4296-90f0-c4f22de83348@e5600",
+        "54c691f0-d250-4296-90f0-c4f22de83348@095dd",
+        "54c691f0-d250-4296-90f0-c4f22de83348@03048",
+        "54c691f0-d250-4296-90f0-c4f22de83348@dec92",
+        "54c691f0-d250-4296-90f0-c4f22de83348@7fdb7"
+      ],
+      "skeletons": [
+        "54c691f0-d250-4296-90f0-c4f22de83348@30732",
+        "54c691f0-d250-4296-90f0-c4f22de83348@f1394",
+        "54c691f0-d250-4296-90f0-c4f22de83348@75ee4",
+        "54c691f0-d250-4296-90f0-c4f22de83348@a72ab",
+        "54c691f0-d250-4296-90f0-c4f22de83348@2224c",
+        "54c691f0-d250-4296-90f0-c4f22de83348@62756",
+        "54c691f0-d250-4296-90f0-c4f22de83348@7d08b",
+        "54c691f0-d250-4296-90f0-c4f22de83348@b5902",
+        "54c691f0-d250-4296-90f0-c4f22de83348@2d5df",
+        "54c691f0-d250-4296-90f0-c4f22de83348@8feb8",
+        "54c691f0-d250-4296-90f0-c4f22de83348@ad32d",
+        "54c691f0-d250-4296-90f0-c4f22de83348@df8aa",
+        "54c691f0-d250-4296-90f0-c4f22de83348@2bf59",
+        "54c691f0-d250-4296-90f0-c4f22de83348@531c4",
+        "54c691f0-d250-4296-90f0-c4f22de83348@1c110",
+        "54c691f0-d250-4296-90f0-c4f22de83348@0e3d2",
+        "54c691f0-d250-4296-90f0-c4f22de83348@14d80",
+        "54c691f0-d250-4296-90f0-c4f22de83348@bf9eb",
+        "54c691f0-d250-4296-90f0-c4f22de83348@a3981"
+      ],
+      "textures": [
+        "54c691f0-d250-4296-90f0-c4f22de83348@0a1ef",
+        "54c691f0-d250-4296-90f0-c4f22de83348@947de",
+        "54c691f0-d250-4296-90f0-c4f22de83348@b8518",
+        "54c691f0-d250-4296-90f0-c4f22de83348@4ebe7",
+        "54c691f0-d250-4296-90f0-c4f22de83348@90896"
+      ],
+      "materials": [
+        "54c691f0-d250-4296-90f0-c4f22de83348@90b70",
+        "54c691f0-d250-4296-90f0-c4f22de83348@1e71d",
+        "54c691f0-d250-4296-90f0-c4f22de83348@ae849"
+      ],
+      "scenes": [
+        "54c691f0-d250-4296-90f0-c4f22de83348@c5ba8"
+      ]
+    }
+  }
+}

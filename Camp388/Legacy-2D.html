@@ -1,0 +1,2082 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>营地防线 · 前两关</title><style>body{margin:0;background:#172222;display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,56.25dvh);touch-action:none}</style><canvas width="720" height="1280"></canvas><script>
+// One world unit is the distance between adjacent hex centres. Times in simulation frames (30 Hz).
+const edges=[[0,1],[1,0],[1,-1],[0,-1],[-1,0],[-1,1]]
+const prices=[0,50,60,80,25]
+const titles=['主堡','物资点','兵营','炮台','问号地块','空地']
+                              
+                                                 
+                                       
+const wave             =['normal','mini','normal','brute','normal','mini','normal','mini','brute','normal']
+const vitality={mini:.5,normal:1,brute:1.75}
+function zombie(index       ,x       ,y       ,base       ){
+ const z=unit('zombie',x,y)
+ z.kind=wave[index%wave.length]
+ z.hp=z.max=z.trail=Math.round(base*vitality[z.kind])
+ return z
+}
+function unit(role     ,x       ,y       ){
+ const max={hq:100,officer:500,soldier:20,gun:40,zombie:30}[role]
+ return {role,kind:"normal"              ,x,y,max,hp:max,yaw:0,next:0,flash:0,shot:0,walking:false,speed:0,burst:false,pending:0,stun:0,kickX:0,kickY:0,trail:max,lane:0}
+}
+                                    
+                                                                                                                                    
+function dist(a      ,b      ){return Math.hypot(a.x-b.x,a.y-b.y)}
+function closest(a      ,list          ,range       ){
+ let result                  
+ for(const b of list){
+  const d=dist(a,b)
+  if(b.hp>0&&d<=range){result=b;range=d}
+ }
+ return result
+}
+class First {
+          trainingFrames=5*30
+          total=50
+ nextSpawn=450
+ // Interactive campaign: explanations wait for acknowledgement, actions for completion.
+ lesson=-1
+ lessonTime=0
+ get teaching(){return this.lesson>=0&&this.lesson<8}
+ get actionIndex(){return [2,4,6].indexOf(this.lesson)}
+ get building(){return this.teaching&&this.actionIndex>=0&&!!this.guide[this.actionIndex].finish}
+ nextLesson(){
+  if(!this.teaching||this.actionIndex>=0)return
+  this.lesson++;this.lessonTime=0
+ }
+ get reinforcements(){return this.won&&this.kills<this.total}
+ victoryTime=0
+ sfx=(kind                                                            )=>{}
+
+ frame=0; remainder=0; stock=170; spawned=0; kills=0; won=false; purchases=0
+ tiles       =[]; guide       =[]
+ hq=unit('hq',0,0); officer=unit('officer',0,.56)
+ allies          =[this.officer]; enemies          =[]
+ effects                                                                                                                =[]
+ shots                                                                                  =[]
+ debris                            =[]
+ message=''; until=0; sound=(hz       )=>{}
+ assault=false
+ base=unit('hq',0,-9)
+ briefing                                          ='playing'
+ panTime=0
+ produced=0
+ get locked(){return this.briefing!=='playing'}
+ confirmObjective(){
+  if(this.briefing!=='objective')return
+  this.briefing='return';this.panTime=0
+ }
+ constructor(assault=false){
+  this.assault=assault
+  for(let q=-6;q<=6;q++)for(let r=-6;r<=6;r++){
+   const ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))
+   if(ring>6)continue
+   const index=edges.findIndex(([u,v])=>q===u&&r===v)
+   // Keep tutorial plots fixed. One mystery plot north of HQ, then scattered outer plots.
+   const mystery=(q+3*r+2*ring+60)%5===0
+   const kind=!ring?0:ring===1?[3,2,1,4,3,assault?2:1][index]:mystery?4:1+(q+2*r+30)%3
+   const tile={q,r,x:q*Math.sqrt(3)/2,y:r+q/2,kind,seen:ring<=1?0:-1,owned:ring<=1,finish:0,built:!ring,training:0}
+   if(assault&&dist(tile,this.base)<1.1)continue
+   this.tiles.push(tile)
+   if([5,1,4].indexOf(index)>=0)this.guide[[5,1,4].indexOf(index)]=tile
+  }
+  if(assault){
+   this.briefing='outbound'
+   this.base.max=this.base.hp=this.base.trail=950
+   this.nextSpawn=30
+   this.officer.yaw=180
+   // The two completed camps in the inner city carry over to the assault.
+   for(const tile of this.tiles)if(tile.owned&&tile.kind===2)this.complete(tile)
+  }
+ }
+ get preparing(){return !this.assault&&this.frame<450}
+ get countdown(){return Math.ceil((450-this.frame)/30)}
+ get rate(){return 3+2*this.tiles.filter(p=>p.built&&p.kind===1).length}
+ get soldiers(){return this.allies.filter(a=>a.role==='soldier'&&a.hp>0).length}
+ get step(){if(this.assault)return 6;if(this.teaching)return this.actionIndex<0?0:2*this.actionIndex+1;return this.frame>=450||this.purchases>=3?6:Math.max(this.purchases*2,Math.min(Math.floor(this.frame/75),this.purchases*2+1))}
+ get focus(){return this.step%2?this.guide[(this.step-1)/2]:undefined}
+ buy(p     ){
+  if(this.locked||this.won||this.tiles.indexOf(p)<0||p.seen<0||p.built||p.finish||this.step<6&&this.focus!==p)return
+  const cost=prices[p.kind]
+  if(this.stock<cost){this.message=titles[p.kind]+'还差 '+(cost-this.stock)+' 物资';this.until=this.frame+30;return}
+  // Roll only after validation. A destroyed turret retains its normal rebuild cost.
+  if(p.kind===4){
+   // Six equal buckets: three empty, one per building. Kind 5 is claimed land.
+   const roll=Math.floor(Math.random()*6)
+   p.kind=roll<3?5:roll-2
+  }
+  this.stock-=cost;p.finish=this.frame+30;this.purchases++;this.until=0;this.sound(440)
+  if(this.preparing&&p===this.guide[1]){
+   this.stock+=20;this.message='兵营翻面，教学补给 +20 物资';this.until=this.frame+36
+  }
+ }
+ complete(p     ){
+  if(this.teaching&&p===this.focus){this.lesson++;this.lessonTime=0}
+  p.built=p.owned=true;this.sound(640)
+  if(p.kind===3){p.gun=unit('gun',p.x,p.y);this.allies.push(p.gun)}
+  for(const t of this.tiles)if(t.seen<0&&dist(p,t)<1.01){t.seen=this.frame}
+  this.sound(820)
+ }
+         baseWaves=0
+         addAssaultZombie(x       ,y       ){
+  const z=zombie(this.spawned,x,y,24)
+  z.speed=.65
+  this.enemies.push(z);this.spawned++
+ }
+         reinforcementCount=0
+         nextReinforcement=0
+         reinforceBase(){
+  while(this.baseWaves<2&&this.base.hp*(2+this.baseWaves)<=this.base.max)this.baseWaves++
+ }
+         tickReinforcements(){
+  if(this.reinforcementCount>=20*this.baseWaves||this.frame<this.nextReinforcement)return
+  const i=this.reinforcementCount++
+  // Alternate ten defenders with ten field spawns. Mirror the second group.
+  const slot=Math.floor(i%20/2),mirror=i<20?1:-1
+  if(i%2===0){
+   const angle=((slot*7%10)-4.5)*Math.PI/9
+   const radius=slot%2?1.6:2.05
+   this.addAssaultZombie(this.base.x+mirror*radius*Math.sin(angle),this.base.y-.2+radius*Math.cos(angle))
+  }else{
+   const [x,y]=[[-3.1,-6.5],[3.6,-2.2],[-1.5,2.9],[2,-4.8],[-3.7,.6],
+    [3.3,-6.1],[-2.2,-3.5],[1.8,3.1],[-3.5,-1.5],[3.6,1.2]][slot]
+   this.addAssaultZombie(mirror*x,y+(i<20?0:.34))
+  }
+  this.nextReinforcement=this.frame+3
+ }
+ spawn(){
+  if(this.assault){
+   // Keep pressure on the road and rotate the second spawn around the home camp.
+   const wave=(this.spawned-this.reinforcementCount)/2
+   const angle=(wave*3%8)*Math.PI/4+.12*Math.sin(wave)
+   const radius=4.6+.2*(wave%3)
+   this.addAssaultZombie([-.45,.45,0][wave%3],this.base.y+.65)
+   this.addAssaultZombie(radius*Math.sin(angle),-radius*Math.cos(angle))
+   this.nextSpawn=this.frame+39
+   return
+  }
+  const i=this.spawned
+  // Preserve the opening eight, then increase pressure continuously.
+  const ramp=Math.min(1,Math.max(0,(i-7)/42))
+  const a=((i*3)%8)*Math.PI/4+.67+Math.floor(i/8)*.22
+  const radius=4.1+.17*(i%3)
+  const z=zombie(i,radius*Math.sin(a),-radius*Math.cos(a),24+Math.round(22*ramp))
+  z.speed=.44+.2*ramp
+  this.enemies.push(z);this.spawned++
+  this.nextSpawn=this.frame+(i<7?(i%2===0?5:50):Math.round(39-13*ramp))
+ }
+ hit(b        ,amount       ,from       ,heavy=false,officer=false){
+  if(!b.hp)return
+  b.trail=b.flash+6>this.frame?b.trail:b.hp
+  b.hp=Math.max(b===this.officer||b===this.hq?1:0,b.hp-amount)
+  b.flash=this.frame+5
+  if(b===this.base){
+   if(this.assault&&b.hp>0)this.reinforceBase()
+   this.effects.push({kind:b.kind,x:b.x,y:b.y,start:this.frame,officer,heavy,kill:!b.hp})
+   this.sfx('impact')
+   return
+  }
+  if(b.role==='zombie'){
+   this.effects.push({kind:b.kind,x:b.x,y:b.y,start:this.frame,officer,heavy,kill:!b.hp})
+   if(from){
+    const k=(heavy?.13:.055)/Math.max(.01,dist(b,from))
+    b.kickX=(b.x-from.x)*k;b.kickY=(b.y-from.y)*k
+    b.stun=this.frame+(heavy?4:1)
+   }
+   this.sfx(heavy?'blast':b.hp?'impact':'kill')
+  }else if(b===this.hq)this.sfx('breach')
+  if(b.hp)return
+  this.debris.push({body:b,end:this.frame+24})
+  if(b.role==='zombie'){this.stock+=5;this.kills++}
+  if(b.role==='gun'){
+   const p=this.tiles.find(t=>t.gun===b) 
+   p.gun=undefined;p.built=false;p.finish=0;this.sound(66)
+  }
+ }
+ face(a        ,b      ,speed=0){
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
+  a.yaw=Math.atan2(dx,dy)*180/Math.PI
+  if(speed&&d>.001){a.walking=true;a.x+=dx/d*speed/30;a.y+=dy/d*speed/30}
+ }
+ fight(){
+  for(const a of this.allies){
+   a.walking=false
+   const gun=a.role==='gun',off=a===this.officer
+   const range=gun?3.25:off?2.35:2.15
+   // Reserve damage in flight so several units do not waste a volley on a dying enemy.
+   let b                  ,nearest=range,awaitingHit=false
+   for(const z of this.enemies){
+    const d=dist(a,z)
+    if(z.pending>=z.hp){if(d<=range)awaitingHit=true;continue}
+    if(d<=nearest){nearest=d;b=z}
+   }
+   if(!b&&this.assault&&(off||a.role==='soldier')){
+    if(awaitingHit)continue
+    if(dist(a,this.base)<=range)b=this.base
+    else{
+     a.burst=false
+     if(this.frame>=a.shot)this.face(a,{x:a.lane,y:this.base.y},1.22)
+     continue
+    }
+   }
+   if(!b){
+    a.burst=false
+    const goal=closest(a,this.enemies,99)
+    if(goal&&a.role==='soldier'&&this.frame>=a.shot){
+     const d=Math.max(.01,dist(goal,this.hq))
+     const x=goal.x/d,y=goal.y/d
+     // Allow soldiers to cross the camp to cover the opposite edge.
+     if(Math.hypot(x-a.x,y-a.y)>.08)this.face(a,{x,y},1.5)
+    }
+    continue
+   }
+   if(a.shot<=this.frame||a.next<=this.frame)this.face(a,b)
+   if(this.frame<a.next)continue
+   const damage=gun?14:off?6:4
+   a.next=this.frame+(gun?27:a.burst?21:5)
+   a.burst=!gun&&!a.burst
+   a.shot=this.frame+(gun?7:5)
+
+   b.pending+=damage
+   this.shots.push({officer:off,gunYaw:gun?a.yaw:undefined,from:{x:a.x,y:a.y},to:b,damage,end:this.frame+3})
+   this.sfx(gun?'cannon':off?'officer':'rifle')
+  }
+  for(const s of this.shots)if(s.end===this.frame){
+   s.to.pending-=s.damage
+   const heavy=s.gunYaw!==undefined
+   this.hit(s.to,s.damage,s.from,heavy,s.officer)
+   if(heavy)for(const z of this.enemies){
+    if(z!==s.to&&dist(z,s.to)<.72)this.hit(z,6,s.from,true)
+   }
+  }
+  this.shots=this.shots.filter(s=>s.end>this.frame)
+  for(const z of this.enemies){
+   if(!z.hp)continue
+   z.walking=false
+   if(z.stun>this.frame)continue
+   const target=closest(z,this.allies.slice(1),1)||this.hq
+   if(dist(z,target)>1){
+    this.face(z,target,z.speed)
+    // Leave room for the preceding attacker in the same lane.
+    if(this.enemies.some(other=>other!==z&&dist(other,this.hq)<dist(z,this.hq)&&dist(other,z)<.38)){
+     const u=z.x;z.x-=z.y*.012;z.y+=u*.012
+    }
+    continue
+   }
+   this.face(z,target)
+   if(this.frame>=z.next){
+    z.next=this.frame+48;z.shot=this.frame+7;this.hit(target,4)
+    if(target===this.hq&&dist(z,this.officer)<=1)this.hit(this.officer,5)
+   }
+  }
+  this.enemies=this.enemies.filter(b=>b.hp)
+  this.allies=this.allies.filter(b=>b.hp)
+  this.effects=this.effects.filter(e=>this.frame-e.start<(e.heavy?12:e.officer?10:7))
+  this.debris=this.debris.filter(d=>d.end>this.frame)
+ }
+ tick(dt       ){
+  if(this.won){this.victoryTime+=dt;return}
+  if(this.locked){
+   this.panTime+=dt
+   if(this.panTime>=1.6&&this.briefing!=='objective'){
+    this.briefing=this.briefing==='outbound'?'objective':'playing'
+    this.panTime=0
+   }
+   return
+  }
+  if(this.teaching)this.lessonTime+=dt
+  this.remainder+=dt*30
+  while(!this.won&&this.remainder>=.99999999){
+   // Reserve enough time for each build. The supply plot completes by frame 210, so the cannon is affordable by 390.
+   if(this.teaching&&!this.building&&this.frame>=[180,270,419,449][this.purchases]){
+    this.remainder=0;break
+   }
+   this.remainder--;this.frame++
+   if(!this.assault&&this.frame===420)this.sound(290)
+   if(!this.preparing&&this.frame>=this.nextSpawn)this.spawn()
+   for(const p of this.tiles){
+    if(p.finish===this.frame)this.complete(p)
+    else if(p.built&&p.kind===2&&(this.assault||this.soldiers<5)&&++p.training>=this.trainingFrames){
+     const soldier=unit('soldier',p.x,p.y+(this.assault?-.35:.35))
+     soldier.lane=(((this.produced*5)%9)-4)*.39
+     this.produced++
+     this.allies.push(soldier);p.training=0;this.sound(720)
+    }
+   }
+   if(this.frame%30===0)this.stock+=this.rate
+   if(!this.preparing)this.fight()
+   if(this.assault&&this.base.hp>0)this.tickReinforcements()
+   if(this.assault?this.base.hp<=0:this.frame>=2700||this.step===6&&this.kills>=this.total){
+    this.enemies=[];this.shots=[];this.effects=[];this.won=true;this.sound(960)
+   }
+  }
+ }
+}
+
+
+
+const text=['','军官　快！从前门进营地！','军官　关门！两人就位，准备射击！','点击战斗，准备守住营地','主堡每秒产出 3 物资','建造物资点','步枪兵营会定时产出步枪兵','建造兵营','邻地揭晓','守住了！部队已反击摧毁敌方据点','军官　暂时安全了，去他们营地收集一下物资来加固我们的营地吧！','前往废墟收集木头','加固营地围墙','军官　敌人肯定会卷土重来，我们来制造武器来保卫营地的安全','建造步枪兵营','站岗士兵　敌袭！','点击哨兵，沿泥路翻格占领丧尸基地','营救被俘的英雄','英雄 A　敌人突袭了我们，我和同伴在抵抗中失散，我也不幸被俘。','英雄 A　北边还有一座据点。僵尸主力正往那里集结，我们得赶在它们之前行动！','军官　加入我们吧！一起拿下北方据点，找回你的同伴。','英雄 A　随时待命，长官！','北方据点','英雄 A　僵尸呼叫增援，他们即将发动大规模攻击，我们必须主动出击摧毁据点！','第二关完成 · 北方据点待出击']
+const wait=[0,8,5,0,0,0,0,0,0,8,4.6,8,0,5.6,0,11.5,0,0,5,5.5,4.5,3,10,5.5,0]
+class Campaign {
+ stone=0; diamonds=0; tickets=0
+ barracksLevel=1; castleLevel=1
+ panel                                                                                                                                        ='hero'
+ buildingTarget                    ='barracks'
+ remaining=0; finishedAt=-10; claimed=false
+ missileUnlocked=false
+ focusStart=-1; focusFrom=0; focusTo=0
+ get focus(){
+  const x=Math.min(1,Math.max(0,(this.time-this.focusStart)/.65))
+  return this.focusFrom+(this.focusTo-this.focusFrom)*x*x*(3-2*x)
+ }
+ focusBuilding(target       ){
+  this.focusFrom=this.focus;this.focusStart=this.time;this.focusTo=target
+  if(target)this.panel='focus'
+ }
+ alertAt=0;guidePin=false;missionAt=0
+ showMission(){this.tone(246);this.missionAt=this.time;this.panel='mission'}
+ openGift(){
+  if(this.panel!=='gift')return
+  if(this.buildingTarget==='castle')this.castleLevel=2
+  else this.barracksLevel=2
+  this.panel='celebrate'
+  this.finishedAt=this.time-1.951
+ }
+ returnHome(){
+  if(this.n!==24)return
+  this.wood+=150;this.stone+=150;this.stock=Math.max(100,this.stock)
+  this.enter(25)
+ }
+ startWork(){
+  if(this.n!==25||this.remaining>0||(this.panel!=='castle'&&this.panel!=='barracks'))return
+  const castle=this.panel==='castle',cost=castle?100:50
+  if(castle?(this.barracksLevel<2||this.castleLevel>=2||this.stock<100):this.barracksLevel>=2)return
+  if(this.wood<cost||this.stone<cost)return
+  this.wood-=cost;this.stone-=cost
+  if(castle)this.stock-=100
+  this.buildingTarget=this.panel
+  this.remaining=castle?5:3;this.panel='building';this.tone(360)
+ }
+ claimMission(){
+  if(this.n!==25||this.panel!=='mission'||this.castleLevel!==2||this.claimed)return
+  this.claimed=true;this.diamonds+=50;this.tickets+=5;this.panel='reward';this.tone(1100)
+ }
+         construction(dt       ){
+  if(this.panel==='unlocked'&&this.buildingTarget==='barracks'){
+   const age=this.time-this.finishedAt-3.1
+   for(const [at,hz] of [[.22,523],[.58,659],[.96,1046],[1.09,1318],[1.32,1568],[2.61,784]])
+    if(age>=at&&age-dt<at)this.tone(hz)
+   return
+  }
+  if(this.panel==='incoming'&&this.time-this.alertAt>=1.52){
+   this.panel='alert';this.tone(620);return
+  }
+  if(this.panel==='focus'&&this.time-this.focusStart>=.65-1e-7){
+   this.panel=this.guidePin?'pin':this.focusTo===1?'castle':'barracks'
+   this.guidePin=false
+   return
+  }
+  if(this.panel==='celebrate'){
+   const age=this.time-this.finishedAt,hq=this.buildingTarget==='castle'
+   for(const [at,note] of [[2,610],[2.19,850],[2.38,1090],[5.9,520],[6.8,750],[7.35,960],[8.1,1200],[10.4,1320]])
+    if(age-dt<at&&age>=at)this.tone(note)
+   if(age>=(hq?10.4:3.1)){
+    this.panel='unlocked'
+    if(!hq)this.tone(1320)
+    this.focusFrom=this.focusTo=0
+    this.missileUnlocked=hq
+   }
+   return
+  }
+  if(this.panel!=='building')return
+  this.remaining=Math.max(0,this.remaining-dt)
+  if(this.remaining>1e-7)return
+  this.remaining=0;this.finishedAt=this.time
+  this.panel='gift'
+  this.tone(890)
+ }
+
+ rescue=-1
+ demolish(){
+  if(this.n!==17||this.time<1.15||this.rescue>=0)return
+  this.rescue=0
+  this.assault.sfx('blast')
+ }
+ n=1; time=0; stock=150; wood=0; units=2; base=0; depot=0; train=0; built=0
+ fight=0; hp=100; fort=100; fire=0; rocket=0; msg=''; ttl=0; lost=false
+
+ // Axial hex grid. Ownership is independent of the fixed tile function.
+ plots           =[]
+ owned         =[]
+ started=false
+ constructor(){
+  this.swarm=Array.from({length:4},(_,i)=>this.enemy(i));this.approach()
+  const kinds=[5,3,6,2,5,3,5,2,6,3,5]
+  for(let q=-3;q<=3;q++)for(let r=-3;r<=3;r++){
+   const z=2*r+q,ring=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))
+   if(!ring||ring>3)continue
+   const home=ring===1
+   const kind=home?0:q===z&&Math.abs(q)===3||q===-1&&z===-3||q===1&&z===3?7:q===0&&z===-4?5:kinds[(q*7+r*3+110)%kinds.length]
+   if(home)this.owned.push(this.plots.length)
+   this.plots.push([q*96,z*39.19,kind])
+  }
+ }
+ count(kind       ){return this.owned.filter(i=>this.plots[i][2]===kind).length}
+ reward(){
+  const amount=5+Math.floor(Math.random()*11)
+  this.stock+=amount
+  this.say('经济地块  +'+amount+' 金币')
+ }
+ swarm                                =[]
+ soldiers                                 =[]
+ level      
+ assault      
+ tone=(hz       )=>{}
+ // Gate center is the north edge of the (1,-1) hex.
+ get introTime(){return this.n===1?this.time:8}
+ // Local camp coordinates: decreasing v leads to the enemy outside the gate.
+ get campTime(){return this.n===1?this.time:this.n===2?8+this.time:13+this.time}
+ deployment(i       ){
+  const t=this.campTime
+  const route=i===0?[[7.64,126,93],[11.35,126,93],[12.48,-16,-91]]
+   :i===1?[[6.4,-46,-255],[7.54,-114,-88],[8.19,-114,-88],[9.42,-55,-253]]
+   :[[6.93,46,-248],[8.35,-74,-79],[9.02,-74,-79],[10.56,55,-253]]
+  const pickup=[12.48,7.86,8.69][i],fireAt=[12.66,9.62,10.76][i]
+  let [,u,v]=route[0],moving=false,yaw=i===0?135:175
+  for(let j=1;j<route.length;j++){
+   const [start,x,y]=route[j-1],[end,a,b]=route[j]
+   const mix=Math.max(0,Math.min(1,(t-start)/(end-start)))
+   u=x+(a-x)*mix;v=y+(b-y)*mix
+   if(t<end){
+    moving=a!==x||b!==y
+    if(moving)yaw=Math.atan2(a-x-b+y,a-x+b-y)*180/Math.PI
+    else if(i!==0)yaw=185
+    break
+   }
+  }
+  const target=i===1?-27:27
+  if(t>=route[route.length-1][0])yaw=Math.atan2(target-u+399+v,target-u-399-v)*180/Math.PI
+  return {u,v,moving,yaw,armed:t>=pickup,fireAt,target}
+ }
+ get gate(){return Math.max(0,Math.min(1,(this.introTime-6.52)/.53))}
+ get survivors(){return this.introTime<2.55?3:2}
+ runner(i       ){
+  const t=this.introTime,arrival=5.3+i*.48
+  const y=-78.38+(t-arrival)*117
+  if(t<arrival)return [96+Math.max(0,-y-140)*.38+[0,-42,38,-22][i]*Math.min(1,(-78.38-y)/160),y]
+  const p=Math.min(1,(t-arrival)*3)
+  if(p<1)return [96,-78.38+39.19*p]
+  const q=Math.min(1,(t-arrival-1/3)*2)
+  return i===0?[96,-39.19+78.38*q]:i===1?[96-96*q,-39.19-39.19*q]:[96,-39.19]
+ }
+ enemy(i       ){
+  const x=80+42*(i%2),y=-121-48*Math.floor(i/2)-11*(i%2)
+  return {x,y,dir:0,r:0,h:i<4?4:i<10?2:3,id:i,moving:false,yaw:-16,delay:i<4?.32*i:0}
+ }
+ approach(){
+  for(const m of this.swarm){
+   const rest=this.enemy(m.id),d=Math.max(0,7.83-this.introTime)*114
+   m.x=rest.x+d*.38;m.y=rest.y-d;m.moving=d>0;m.r=Math.hypot(m.x,m.y*1.414)
+  }
+ }
+ say(m       ){this.msg=m;this.ttl=2}
+ enter(n       ){
+  if(n===2){
+   this.soldiers=[{x:0,y:-78.38,yaw:160},{x:96,y:-39.19,yaw:160}]
+   this.approach()
+  }
+  if(n===4){this.level=new First();this.level.lesson=0;this.level.sound=this.tone;this.tone(290)}
+  if(n===17)this.rescue=-1
+  this.n=n;this.time=0;this.ttl=0;}
+ advance(){
+  if(this.fight===2){
+   if(this.assault.won){this.fight=0;this.enter(17)}
+   return
+  }
+  if(this.fight||this.n>=24)return
+  const n=this.n
+  if(n===17&&this.rescue<5.9)return
+  if(n===16){
+   this.assault=new First(true);this.assault.sound=this.tone
+   this.fight=2;this.time=0;this.tone(290)
+   return
+  }
+  if(n===4){if(this.level.won){this.built=2;this.enter(9)}return}
+  const cost=n===14?20:0
+  if(this.stock<cost)return this.say('金币还差 '+(cost-this.stock)+'，等待下一次产出')
+  if(n===12&&this.wood<20)return this.say('木头还差 '+(20-this.wood))
+  this.stock-=cost
+  if(n===12){this.wood-=20;this.built=3}
+  if(n===14)this.built=4
+  this.enter(n+1)
+ }
+ path=[[1,3]]
+ volleyHits=0
+ target         =[];guards=0;volley=0;slide=0;advanceTime=0
+ get front(){return this.path[this.path.length-1]}
+ options(){
+  const [x,y]=this.front
+  return [[x,y+2],[x+1,y+1],[x-1,y+1]].filter(([a,b])=>b<=20&&Math.abs(4-a)<=20-b&&Math.abs(a*96-b*16.96)<122)
+ }
+ march(a       ,b       ){
+  if(this.target.length||!this.options().some(([x,y])=>a===x&&b===y))return
+  if(this.stock<10)return this.say('金币不足，等待补给')
+  this.stock-=10;this.target=[a,b];this.slide=.92;this.volley=0
+  this.guards=b===20?8:b%4===0?0:3
+ }
+ pushFront(dt       ){
+  if(!this.target.length)return
+  if(this.slide>0){this.slide-=dt;return}
+  if(this.guards>0){
+   this.volley-=dt
+   if(this.volley<=0){this.volley=.55;this.volleyHits=Math.min(this.guards,this.units>=10?2:1);this.guards-=this.volleyHits}
+   return
+  }
+  if(this.volley>0){this.volley-=dt;return}
+  if(!this.advanceTime)this.advanceTime=.48
+  this.advanceTime=Math.max(0,this.advanceTime-dt)
+  if(this.advanceTime>0)return
+  const [x,y]=this.target
+  this.path.push([x,y]);this.target=[]
+  if(y%4===0&&y!==20)this.reward()
+  if(y===20){this.fight=0;this.enter(17)}
+ }
+ tick(dt       ){
+  this.ttl-=dt
+  if(this.lost)return
+  if(this.n===25){this.time+=dt;this.construction(dt);return}
+  if(this.n===24){
+   const prev=this.time
+   this.time+=dt
+   if(this.time>=9.8){this.returnHome();return}
+   for(let i=0;i<3;i++){
+    const at=5.45+i*.4
+    if(prev<at&&this.time>=at)this.tone(620+i*140)
+   }
+   return
+  }
+  this.time+=dt
+  if(this.n===1)this.approach()
+  if(this.n===4){this.level.tick(dt);return}
+  if(this.fight===2){this.assault.tick(dt);return}
+  if(this.n===17){
+   if(this.rescue<0)return
+   const prev=this.rescue
+   this.rescue+=dt
+   for(const [at,hz] of [[1.44,740],[1.62,880],[1.83,1100],[2.07,1320],[4.72,660],[4.87,990]])
+    if(prev<at&&this.rescue>=at)this.tone(hz)
+   if(this.rescue>=5.9)this.advance()
+   return
+  }
+  if(this.n>=5){
+   if((this.depot+=dt)>=5){this.depot-=5;this.stock+=5*(1+this.count(2))}
+   if(this.built&&(this.train+=dt)>=15){this.train-=15;this.units=Math.min(20,this.units+1)}
+  }
+
+  if(this.n===11&&this.time>=7.4)this.wood=20
+  if(wait[this.n]&&this.time>=wait[this.n])this.advance()
+ }
+}
+const UNIT_SCALE = 0.75 * 1.5
+
+
+
+
+// V9 artwork is 940 x 390 with transparent margins. Keep text inside the three bands.
+function dialogue(g    ,name       ,message       ,action='',size=224,letters=Infinity){
+ const role=name==='军官'?'Officer':name==='英雄 A'?'HeroA':name==='小兵'||name==='站岗士兵'?'Soldier':''
+ if(!g.dialoguePanel?.(role,size))g.rect(24,995,672,235,'#ffedcd',10)
+ const blue='#008fcc'
+ g.label(68,1016,name,28,blue,0,true)
+ const rows=message.split('\n')
+ if(rows.length===1&&message.length>21){
+  let cut=21
+  while(cut>1&&'，。？！、：'.includes(message[cut]))cut--
+  rows.splice(0,1,message.slice(0,cut),message.slice(cut))
+ }
+ rows.forEach((row,i)=>{
+  const visible=row.slice(0,Math.max(0,letters))
+  if(visible)g.label(68,rows.length===1?1108:1088+i*40,visible,27,'#674629',0,true)
+  letters-=row.length
+ })
+ if(action)g.label(663,1204,action,26,blue,1,true)
+}
+
+const enemyArt={ normal:{model:'Zombie_Story',size:1,width:32},
+ mini:{model:'ZombieMini',size:.5,width:22},
+ brute:{model:'ZombieBrute',size:1.35,width:50}
+}
+function drawFirst(g    ,c         ,hits      ,dt       ){
+ const second=c.fight===2,f=second?c.assault:c.level,s=typeof g.stage==='object'?g.stage:null,n=f.frame
+ const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r)
+ const L=(x,y,t,size=22,k='#fff6df')=>g.label(x,y,t,size,k)
+ const line=(x,y,u,v,w,k)=>g.line(x,y,u,v,w,k)
+ const visible=f.tiles.filter(p=>p.seen>=0)
+ const projection=s?s.projection:1
+ const row=78.38*projection,vertical=.70710678*projection
+ const south=Math.max(...visible.map(p=>p.y))
+ const fit=Math.min(1,354/(64+96*Math.max(...visible.map(p=>Math.abs(p.q)))),second?738/((south-f.base.y)*row):1)
+ const pan=Math.min(1,f.panTime/1.6),ease=pan*pan*(3-2*pan)
+ const look=f.briefing==='outbound'?ease:f.briefing==='objective'?1:f.briefing==='return'?1-ease:0
+ const zoom=fit+(1.32-fit)*look
+ const homeY=second?Math.min(852,992-south*row*fit):640
+ const origin=homeY+(640-zoom*row*f.base.y-homeY)*look
+ const X=p=>360+p.x*110.85125*zoom,Y=p=>origin+p.y*row*zoom
+ const hex=(x,y,r,k)=>g.poly(edges.map((_,i)=>[x+r*Math.cos(i*Math.PI/3),y+vertical*r*Math.sin(i*Math.PI/3)]),k)
+ const bar=(x,y,w,v,k,trail=v)=>{
+  R(x-w/2-2,y-2,w+4,9,'#202723',3)
+  if(trail>v)R(x-w/2,y,w*trail,5,'#ffedb0')
+  if(v)R(x-w/2,y,w*v,5,k)
+ }
+ const gold='#ffcf6a',mint='#91e3bc',dark='#182d30f5',pulse=Math.sin(n*.17)
+ if(s){
+  s.buildingScale=s.battleScale;s.dt=f.won?0:dt;s.used.clear();s.camera.orthoHeight=640/45/zoom;s.frameMap(360,640+(origin-640)/zoom,true);s.put('Arena',0,0)
+ }else R(0,0,720,1280,'#576c65')
+ // Anchor the fog banks to viewport corners independently of map discovery.
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const bank=[[18,22,2.1],[119,13,1.65],[34,104,2],[95,135,1.35],[6,191,1.65],[58,211,1.08],[4,256,.92]]
+  bank.forEach(([u,v,r],i)=>{
+   const x=360+sx*(360-u),y=640+sy*(640-v)
+   const height=1.9+.06*Math.sin(n*.033+i+sx+sy)+i*.08
+   if(s)s.put('FogBrick',(x-360)/zoom,((y-origin+9*r)/zoom+height*s.elevation)/projection,r/zoom,60*i*sx,height)
+   else hex(x,y,52*r,'#dbe4e9')
+  })
+ }
+ // Tile glyphs use the same coordinate space as the tap regions.
+ function glyph(x       ,y       ,k       ,r       ,ink       ){
+  const poly=(pts           )=>g.poly(pts.map(([a,b])=>[x+a*r,y+b*r]),ink)
+  const stroke=(a,b,c,d,w)=>line(x+a*r,y+b*r,x+c*r,y+d*r,w*r,ink)
+  if(k===1){
+   stroke(-19,-8,19,-8,7);stroke(-15,-6,-15,13,5);stroke(15,-6,15,13,5)
+   stroke(-6,4,6,4,4);stroke(0,-2,0,10,4)
+   stroke(-10,-15,10,-15,4)
+  }else if(k===2){
+   poly([[-18,0],[-15,-8],[-8,-14],[1,-16],[10,-13],[16,-5],[17,0],[21,3],[-21,3]])
+   poly([[-11,6],[12,6],[8,13],[1,16],[-7,13]])
+  }else{
+   stroke(-17,13,16,13,5);stroke(-12,7,11,7,5)
+   poly([[-15,3],[-12,-7],[1,-11],[9,-4],[8,3]])
+   stroke(2,-8,20,-16,5);stroke(7,-3,23,-10,4)
+  }
+ }
+ if(second){
+  const y=Y(f.base),v=f.base.y*78.38
+  if(s){
+   s.put('Earth',0,v)
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3
+    s.put('Reinforced',55.425*Math.sin(a),v+39.19*Math.cos(a),1,i*60)
+   }
+   s.put('HQ',0,v,.98,180,.02)
+  }else hex(360,y,65*zoom,'#ac5343')
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3,b=a+Math.PI/3
+   line(360+64*zoom*Math.cos(a),y+64*vertical*zoom*Math.sin(a),360+64*zoom*Math.cos(b),y+64*vertical*zoom*Math.sin(b),4*zoom,'#cf4333')
+  }
+  if(!f.won){
+   bar(360,y-62*zoom,128*zoom,f.base.hp/f.base.max,'#ff5642')
+   if(!f.locked){
+    R(302,y-90*zoom-16,116,32,'#682c25f5',9)
+    L(360,y-90*zoom,'敌方基地',20,'#fff6ee')
+   }
+  }
+ }
+ const homes=new Set(f.tiles.filter(p=>p.owned).map(p=>p.q+','+p.r))
+ for(const p of f.tiles){
+  const x=X(p),y=Y(p),a=p.q*96,b=p.y*78.38
+  if(x< -64||x>784)continue
+  const ring=Math.max(Math.abs(p.q),Math.abs(p.r),Math.abs(p.q+p.r))
+  if(!s)hex(x,y,63*zoom,p.owned?'#dcc591':ring<=3?'#bf9264':'#788454')
+  if(s&&p.owned&&(!p.finish||p.built))s.put('Sand',a,b)
+  if(p.seen<0)continue
+  if(p.owned)edges.forEach(([q,r],i)=>{
+   if(homes.has((p.q+q)+','+(p.r+r)))return
+   if(s)s.put('Reinforced',a+48*q,b+39.19*(r+q*.5),1,60*i)
+   else{
+    const t=i*Math.PI/3,u=32*zoom*Math.cos(t),v=-22.62*zoom*Math.sin(t),cx=x+48*q*zoom,cy=y+39.19*(r+q*.5)*zoom
+    line(cx-u,cy-v,cx+u,cy+v,6,'#6c4224')
+   }
+  })
+  if(p.built){
+   if(p.kind===5)continue
+   if(s)s.defense(p.kind,a,b,p.gun?.yaw||0,.014)
+   else L(x,y,titles[p.kind],20*zoom,'#254048')
+   if(!f.won&&p.kind===2)for(let i=0;i<24;i++){
+    const t=i*Math.PI/12
+    line(x+13*Math.cos(t),y-29+13*Math.sin(t),x+13*Math.cos(t+.26),y-29+13*Math.sin(t+.26),4,i*f.trainingFrames<24*p.training?gold:dark)
+   }
+   continue
+  }
+  if(f.won||f.locked)continue
+  if(p.finish){
+   // Turn for 21 simulation frames, keeping the original 30-frame build time.
+   const t=Math.min(1,Math.max(0,1-(p.finish-n-f.remainder)/30))
+   const turn=Math.min(1,t/.7)
+   if(s)s.flipTile(a,b,turn,ring>1)
+   else{
+    const theta=Math.PI*(.5-.5*Math.cos(Math.PI*turn))
+    g.poly(edges.map((_,i)=>[x+64*zoom*Math.cos(theta)*Math.cos(i*Math.PI/3),y-46*zoom*Math.sin(theta)+45*zoom*Math.sin(i*Math.PI/3)]),turn<.5?'#ceae79':'#edd39a')
+   }
+   if(s&&p.kind!==5&&t>=.7){
+    const fall=Math.min(1,(t-.7)/.28)
+    const settle=fall*fall*(3-2*fall)
+    s.defense(p.kind,a,b,0,.014+.48*(1-settle))
+   }
+   continue
+  }
+  const active=p===f.focus,can=f.stock>=prices[p.kind]
+  const crowded=f.enemies.some(z=>Math.abs(X(z)-x)<42*zoom&&Math.abs(Y(z)-y-15*zoom)<48*zoom)
+  const tx=crowded&&p.q!==0?x+Math.sign(p.q)*10*zoom:x
+  const size=(crowded?.86:1)*zoom*(active?1.07+pulse*.05:1)*Math.min(1,(n-p.seen+1)/8+(p.seen?0:1))
+  if(active)hex(x,y,62*zoom,'#ffed9266')
+  const ink=can?['','#20533d','#214965','#823528','#522876'][p.kind]:'#686258'
+  if(p.kind===4)L(tx,y-12*size,"?",39*size,ink)
+  else glyph(tx,y-11*size,p.kind,size,ink)
+  if(!f.teaching||active)L(tx,y+12*size,'−'+prices[p.kind],18*size,can?ink:'#994731')
+  if(f.step===6||active)hits.push([x,y,128*zoom,row*zoom,()=>f.buy(p),true])
+ }
+ for(const a of [f.hq,...f.allies,...f.enemies]){
+  const hit=Math.max(0,(a.flash-n-f.remainder)/5)
+  const recoil=a.role==='soldier'||a.role==='officer'?Math.max(0,(a.shot-n-f.remainder)/5)*.04:0
+  const rx=a.x+a.kickX*hit-Math.sin(a.yaw*Math.PI/180)*recoil
+  const ry=a.y+a.kickY*hit-Math.cos(a.yaw*Math.PI/180)*recoil
+  const x=X({x:rx}),y=Y({y:ry}),foe=a.role==='zombie',off=a.role==='officer',base=a===f.hq,gun=a.role==='gun'
+  if(!base&&!gun){
+   if(s)s.actor(rx*110.85125,ry*78.38,foe?1:off?2:0,a.walking,!foe,c,a.yaw,a.shot>n,enemyArt[a.kind].model,enemyArt[a.kind].size)
+   else hex(x,y-12,16*enemyArt[a.kind].size,foe?'#ab4034':'#315760')
+  }
+  if(f.won)continue
+  if(hit>0&&!foe)hex(x,y-18*zoom,(base?44:18)*zoom,'#ff794866')
+  const tail=Math.min(1,Math.max(0,(a.flash+6-n-f.remainder)/8))
+  bar(x,y-(base?35:gun?29:foe?-5:off?45:57)*zoom,(base?68:off?48:enemyArt[a.kind].width)*zoom,a.hp/a.max,foe?'#fc7959':off?gold:mint,(a.hp+(a.trail-a.hp)*tail)/a.max)
+ }
+ for(const h of f.shots){
+  const t=(n+f.remainder+3-h.end)/3,tx=X(h.to),ty=Y(h.to)-18*zoom*enemyArt[h.to.kind].size
+  if(h.gunYaw!==undefined&&s){
+   const a=h.gunYaw*Math.PI/180,k=.61*s.battleScale*zoom
+   for(const offset of [-.268,.268]){
+    const x=X(h.from)+45*k*(1.85*Math.sin(a)+offset*Math.cos(a))
+    const y=Y(h.from)-.014*s.elevation*zoom+k*(s.depth*(1.85*Math.cos(a)-offset*Math.sin(a))-s.elevation*1.395)
+    fireLight(g,x,y,tx,ty,t,zoom,2)
+   }
+  }else{
+   const dx=tx-X(h.from),dy=Y(h.to)-Y(h.from)
+   const k=Math.min(.65,51*zoom/Math.max(1,Math.hypot(dx,dy/projection)))
+   fireLight(g,X(h.from)+dx*k,Y(h.from)+dy*k-21*zoom,tx,ty,t,zoom,h.officer?1:0)
+  }
+ }
+ for(const e of f.effects){
+  if(s&&!e.emitted){s.fx.emit(e.x*110.85125,e.y*78.38,undefined,undefined,e.kill?2:e.heavy?1:0);e.emitted=true}
+  hitLight(g,X(e),Y(e)-18*zoom*enemyArt[e.kind||'normal'].size,(n+f.remainder-e.start)/(e.heavy?12:e.officer?10:7),zoom,e.heavy,e.start,e.officer)
+ }
+ if(!f.won)for(const d of f.debris){
+  const a=d.body,x=X(a),y=Y(a),t=(24-d.end+n)/24
+  if(a.role==='zombie'){
+   if(s)s.put(enemyArt[a.kind].model,a.x*110.85125,a.y*78.38,1.17,a.yaw,.225*enemyArt[a.kind].size,'Idle').setRotationFromEuler(90*Math.min(1,3*t),a.yaw,0)
+   L(x,y-26-44*Math.sqrt(t),'+5',Math.round(zoom*(19+6*Math.exp(-8*t))),'#fff2a5')
+  }else for(let i=0;i<7;i++)hex(x+39*t*Math.sin(i*4),y+27*t*Math.cos(i*4)-24*Math.sin(t*Math.PI),7,'#564535')
+ }
+ if(s)s.end()
+ if(f.won){hits.length=0;if(!second||f.victoryTime>=.65)victory(g,c,hits);return}
+ if(f.locked&&f.briefing!=='objective'){hits.length=0;return}
+ const hud=s&&g.hud?.draw(f,g.speed)
+ g.hudVisible=!!hud
+ if(!hud){
+ R(22,36,676,108,dark,20)
+ L(125,72,second?'02  突破包围':'01  营地防线',25);L(125,112,second?'摧毁敌方基地':f.teaching?'备战教学':f.preparing?'备战中':'防守中',19,mint)
+ L(353,73,'物资  '+f.stock,30,gold);L(353,112-(n%30<7?3:0),'每秒 +'+f.rate,19,mint)
+ L(590,72,second?'敌方  '+Math.ceil(100*f.base.hp/f.base.max)+'%':'击退  '+f.kills+' / '+f.total,24);L(590,112,'步枪兵  '+f.soldiers+(second?'':' / 5'),19)
+ if(!f.teaching&&!second){
+  R(50,155,620,6,'#283535')
+  if(f.kills)R(50,155,620*f.kills/f.total,6,mint)
+ }
+ }
+ if(f.preparing&&!f.teaching){
+  const banner='准备防守   ·   '+f.countdown+' 秒后敌袭'
+  R(130,194,460,92,dark,20)
+  L(360,235,banner,30,f.countdown>3?mint:gold)
+  R(162,266,396*(450-n)/450,6,gold,2)
+ }
+ // Mark offscreen threats against the viewport edge, not the underlying tiles.
+ if(!f.won)for(const z of f.enemies){
+  const x=X(z)
+  if(x>=10&&x<=710)continue
+  const side=x<10?-1:1,px=360+side*351,py=Y(z)-12
+  g.poly([[px,py],[px-14*side,py-9],[px-14*side,py+9]],'#bf3923')
+  g.poly([[px-3*side,py],[px-11*side,py-5],[px-11*side,py+5]],gold)
+ }
+ if(f.teaching||f.briefing==='objective'){
+  hits.length=0
+  const page=second?0:f.lesson,p=f.focus
+  const site=page===1?null:f.guide[Math.floor((page-2)/2)]
+  const cx=site?X(site):page===1?353:360,cy=site?Y(site):page===1?87:628
+  const beat=(1-Math.cos(f.lessonTime*5))*.5
+  const rad=second?126+beat*6:page===1?78:68+5*beat
+  if(hud&&page===1){
+   const margin=5+beat*2
+   R(0,0,720,1280,'#09141dc2')
+   R(470-margin,28-margin,214+margin*2,68+margin*2,'#ffea79',4)
+  }else{
+  // Four fans around a transparent circular opening keep the 3D model visible.
+  const circle=(a       ,r       )=>[cx+r*Math.cos(a),cy+r*Math.sin(a)]
+  const corners=[[720,1280],[0,1280],[0,0],[720,0]]
+  for(let j=0;j<4;j++){
+   const arc=Array.from({length:17},(_,i)=>circle((j+i/16)*Math.PI/2,rad))
+   const end=arc[16],start=arc[0],corner=corners[j]
+   const edge=(pt         )=>Math.abs(pt[0]-cx)<1?[cx,corner[1]]:[corner[0],cy]
+   g.poly([...arc,edge(end),corner,edge(start)],'#09141dc2')
+  }
+  for(let j=0;j<48;j++){
+   const a=j*Math.PI/24,b=a+Math.PI/24
+   const [x,y]=circle(a,rad),[u,v]=circle(b,rad)
+   line(x,y,u,v,5,'#ffe393')
+  }
+  }
+  const messages=[
+   ['这是我们的主堡。','守住它，每秒能获得 3 物资。'],
+   ['物资可以用来翻开地块。','先建一个物资点。'],
+   ['点击左下方的物资点。','花费 50 物资。'],
+   ['物资点建好了！','现在每秒能获得 5 物资。'],
+   ['点击右下方的兵营。','花费 60 物资，返还 20。'],
+   ['兵营每 5 秒训练一名步枪兵。','他们会自动攻击靠近的丧尸。'],
+   ['点击左上方的炮台。','花费 80 物资。'],
+   ['炮台能同时击伤附近的丧尸。','守住主堡，击退 50 只！']
+  ]
+  const waiting=p&&f.stock<prices[p.kind]&&!f.building
+  const msg=second?['摧毁敌方基地','步枪兵会自动前进，沿途消灭丧尸。']:messages[page]
+  const action=!p?(second?'返回主堡 ▶':page===7?'开始防守 ▶':'下一步 ▶'):
+   f.building?'建造中…':waiting?'等待物资':'点击光圈内的地块'
+  dialogue(g,'军官',msg[0]+'\n'+(waiting?'还差 '+(prices[p.kind]-f.stock)+' 物资，正在补给…':msg[1]),action,244)
+  if(!p){
+   hits.push([360,1110,672,248,()=>{if(second)f.confirmObjective();else if(f.lesson===page)f.nextLesson()}])
+  }else if(!f.building&&!waiting){
+   hits.push([cx,cy,128*zoom,row*zoom,()=>f.buy(p),true])
+   // Gloved pointer; fingertip moves towards the centre of the highlighted tile.
+   const hx=cx+12+beat*11,hy=cy+9+beat*11
+   const pts=[[0,0],[7,-3],[28,17],[32,10],[42,11],[47,16],[56,17],[68,32],[65,48],[50,63],[31,59],[6,42],[5,34],[11,30],[25,35],[-3,7]]
+   const hand=pts.map(([x,y])=>[hx+x,hy+y])
+   g.poly(hand,'#fffdf4')
+   hand.forEach(([x,y],i)=>{const q=hand[(i+1)%hand.length];line(x,y,q[0],q[1],3,'#333d54')})
+   line(hx+51,hy+65,hx+68,hy+48,11,'#eeb64a')
+  }
+  return
+ }
+ if(hud){
+  if(f.until>n||second&&f.frame<120){
+   R(114,1106,492,54,dark,6)
+   L(360,1133,f.until>n?f.message:'摧毁敌方基地，步枪兵自动推进',22,gold)
+  }
+  return
+ }
+ R(28,1040,664,179,dark,20)
+ if(second){
+  L(360,1080,'摧毁敌方基地',26,gold)
+  L(360,1130,f.until>n?f.message:'点击地块扩建，步枪兵自动进攻',24)
+  L(360,1178,'每座兵营每 5 秒出兵 1 名　·　人数不限',20,mint)
+  return
+ }
+ L(360,1080,f.preparing?'教学完成   ·   可继续扩建':'自由建造    ·    剩余 '+Math.ceil((2700-n)/30)+' 秒',22,gold)
+ L(360,1130,f.until>n?f.message:!hits.length?'暂无可买地块':'点击已揭晓的地块，扩建防线',25)
+ L(360,1178,'主堡耐久 '+f.hq.hp+' / 100     ·     击杀奖励 +5 物资',20,mint)
+}
+
+// Screen-space light layered over the 3D actors. All distances use design pixels.
+function fireLight(g    ,x       ,y       ,tx       ,ty       ,t       ,z       ,kind       ){
+ const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1
+ const ux=dx/d,uy=dy/d,heavy=kind===2
+ const size=z*[1.15,1.4,1.55][kind],p=Math.min(1,.12+t*.88)
+ const trail=(a       ,b       ,w       ,color       )=>g.line(x+dx*a,y+dy*a,x+dx*b,y+dy*b,size*w,color)
+ const tail=Math.max(0,p-Math.min(.66,57*size/d))
+ if(kind===1){
+  const start=Math.max(0,p-88*size/d)
+  trail(start,p,11,'#4189ff55')
+  trail(start,p,5,'#62edff')
+  trail((start+p)*.5,p,2.6,'#ffffff')
+  const r=size*(1-t)**2
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3+.22
+   g.line(x,y,x+Math.cos(a)*14*r,y+Math.sin(a)*14*r,3*r,'#98faff')
+  }
+  g.line(x,y,x+ux*17*r,y+uy*17*r,9*r,'#f1ffff')
+  return
+ }
+ trail(tail,p,heavy?11:7,'#ff7b214c')
+ trail(tail,p,3.6,'#ffb139')
+ trail((tail+p)*.5,p,2.3,'#fffee3')
+ const hot=(1-t)*(1-t)
+ if(hot<.02)return
+ const r=size*(.4+.6*hot)
+ for(const [w,c] of [[21,'#ff642738'],[13,'#ffb82d88'],[7,'#fff8c4']]         ){
+  g.line(x,y,x+ux*r*11,y+uy*r*11,w*r,c)
+ }
+ for(const sign of [-1,1]){
+  g.poly([[x,y],[x+ux*7*r,y+uy*7*r],[x+(ux*13-uy*sign*12)*r,y+(uy*13+ux*sign*12)*r]],'#ffdf76')
+ }
+ g.line(x,y,x+ux*r*19,y+uy*r*19,3.5*r,'#ffffff')
+}
+function hitLight(g    ,x       ,y       ,t       ,z       ,heavy        ,seed       ,officer=false){
+ if(t<0||t>=1)return
+ const radius=(heavy?49:23)*z,fade=1-t
+ const disk=(cx,cy,r,color)=>g.poly(Array.from({length:12},(_,i)=>[cx+r*Math.cos(i*Math.PI/6),cy+r*Math.sin(i*Math.PI/6)]),color)
+ if(officer){
+  const r=z*(9+30*Math.sqrt(t))
+  disk(x,y,r,'#c243ff40')
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,b=a+Math.PI/6
+   g.line(x+r*Math.cos(a),y+r*Math.sin(a),x+r*Math.cos(b),y+r*Math.sin(b),4*z*fade,'#ff84ef')
+   if(i%2===0)g.line(x+r*Math.cos(a),y+r*Math.sin(a),x+r*(1+fade)*Math.cos(a),y+r*(1+fade)*Math.sin(a),3*z*fade,'#fff2ff')
+  }
+  disk(x,y,27*z*fade,'#fb7fea')
+  disk(x,y,18*z*fade,'#ffffff')
+  return
+ }
+ const angle=seed*1.73
+ if(heavy){
+  for(let i=0;i<5;i++){
+   const a=angle+i*2.4
+   disk(x+Math.cos(a)*radius*t*.7,y+Math.sin(a)*radius*t*.5-radius*t*.64,radius*(.23+t*.34)*Math.sin(t*Math.PI),'#43322d42')
+  }
+ }
+ const flash=radius*fade*(.7+.45*Math.sin(t*Math.PI*2))
+ disk(x,y,flash*1.55,'#fa4d1e40')
+ disk(x,y,flash,'#ff8a20a8')
+ disk(x,y,flash*.68,'#ffdf6c')
+ disk(x,y,flash*.43,'#fffef4')
+ for(let i=0;i<(heavy?12:7);i++){
+  const a=angle+i*2.4,dx=Math.cos(a),dy=Math.sin(a)
+  const r=radius*(.68+(1-fade*fade)*(1+(i%4)*.27)),k=r-radius*.48*fade
+  const v=y+radius*t*t*.55
+  g.line(x+k*dx,v+k*dy,x+r*dx,v+r*dy,z*(1+3*fade),i%2?'#ffac39':'#fff3ac')
+ }
+}
+
+function victory(g    ,c         ,hits      ){
+ const t=c.fight===2?c.assault.victoryTime-.65:c.level.victoryTime
+ const clamp=(u       )=>Math.min(1,Math.max(0,u))
+ const pop=(u       )=>1+2.5*(clamp(u)-1)**3+1.5*(clamp(u)-1)**2
+ const fade=Math.round(186*clamp(t/.36)).toString(16).padStart(2,'0')
+ g.rect(0,0,720,1280,'#08191f'+fade,0)
+ if(t<.035)return
+ const s=pop(t/.52),cy=560+65*(1-s)
+ const shape=(pts           ,color       )=>g.poly(pts.map(([x,y])=>[360+s*x,cy+s*y]),color)
+ const star=(x       ,y       ,r       ,k       )=>shape(Array.from({length:10},(_,i)=>{
+  const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.47:r
+  return [x+d*Math.cos(a),y+d*Math.sin(a)]
+ }),k)
+ for(let i=0;i<18;i++){
+  const a=i*Math.PI/9+t*.09,r=235+40*Math.cos(i*7+t*2)
+  shape([[0,0],[r*Math.cos(a),r*Math.sin(a)],[r*Math.cos(a+.11),r*Math.sin(a+.11)]],'#ffd57419')
+ }
+ for(let i=0;i<42;i++){
+  const u=clamp((t-.16-(i%6)*.04)/1.65)
+  if(!u||u===1)continue
+  const a=i*2.4,r=(160+i%7*36)*(1-(1-u)**3),x=360+r*Math.cos(a),y=cy-64+r*Math.sin(a)+u*u*580
+  g.line(x,y,x+10*Math.cos(a+u*16),y+12*Math.sin(a+u*13),5,['#ffcf54','#fff2bd','#60dbb8'][i%3])
+ }
+ for(const side of [-1,1]){
+  shape([[side*184,4],[side*325,4],[side*291,51],[side*325,102],[side*188,102]],'#be6927')
+  shape([[side*190,65],[side*247,65],[side*190,102]],'#713823')
+ }
+ shape([[-105,-140],[0,-180],[105,-140],[89,79],[0,144],[-89,79]],'#f5b34c')
+ shape([[-94,-133],[0,-166],[94,-133],[79,71],[0,128],[-79,71]],'#16514e')
+ star(0,-98,50,'#ffc044');star(0,-104,44,'#ffe9a0')
+ for(const side of [-1,1])star(75*side,-84,21,'#ffcc61')
+ for(const [w,h,color] of [[256,73,'#8f4e25'],[256,67,'#ffc65b'],[248,59,'#183439']]         )
+  shape([[-w,-h],[w,-h],[w-13,h],[-w+13,h]],color)
+ if(s>.15)g.label(360,cy,c.fight===2?'进攻胜利':'防守胜利',Math.round(78*s),'#ffe7a0')
+ if(t<.72)return
+ const y=849+38*(1-pop((t-.72)/.33))
+ g.rect(202,y-36,316,88,'#945023',20)
+ g.rect(202,y-44,316,88,'#ffc35b',20)
+ g.label(360,y,'继续',32,'#352614')
+ hits.push([360,y,316,88,()=>c.advance()])
+}
+
+
+
+
+// Break at phrase boundaries without changing the campaign text or typewriter timing.
+function storyLine(n       ){
+ const msg=text[n].split('　')[1]
+ const split                      ={10:'物资来',13:'我们来',18:'失散',19:'我们得',20:'找回',23:'我们必须'}
+ const i=split[n]?msg.indexOf(split[n]):-1
+ return i>0?msg.slice(0,i)+'\n'+msg.slice(i):msg
+}
+const gmRows=[
+ ['第一关之前的动画',1,4],
+ ['第一关',4,9],
+ ['第二关之前的动画',9,16],
+ ['第二关',16,0],
+ ['第二关胜利后',17,0],
+ ['返城升级',25,0]
+]         
+class Board{
+ volleySize=0;hitPlayed=false
+ c=new Campaign();cx=0;cy=0;clock=0;hits      =[];rev=false;full=false
+ g    ;constructor(g    ){this.g=g}
+ tap(x       ,y       ){
+ if(this.exitOpen){
+  if(y>=657&&y<=737){
+   if(x>=152&&x<=348)this.exitOpen=false
+   if(x>=372&&x<=568){
+    this.c.fight===2?this.c.enter(16):this.c.enter(3)
+    this.c.fight=0;this.exitOpen=false;this.speed=1;this.hits=[]
+   }
+  }
+  return
+ }
+ if(this.gmOpen){
+  if(y<515||y>1250||x<36||x>684){this.gmOpen=false;return}
+  for(let i=0;i<gmRows.length;i++)if(Math.abs(y-568-110*i)<=38){
+   const [,start,skip]=gmRows[i]
+   if(x>=334&&x<=(skip?477:642))this.jump(start)
+   else if(skip&&x>=492&&x<=642)this.jump(skip)
+  }
+  return
+ }
+ if(this.c.panel!=='unlocked'&&x>=620&&x<=716&&y>=392&&y<=467){this.gmOpen=true;return}
+ const c=this.c
+ for(const [a,b,w,h,fn,hexagonal] of this.hits)if(Math.abs(x-a)<=w/2&&Math.abs(y-b)<=h/2&&(!hexagonal||2*Math.abs(x-a)/w+Math.abs(y-b)/h<=1)){fn();this.rev=true;this.full=false;return}
+ if(c.n===4)return
+ else this.full=true
+ }
+ speed=1;exitOpen=false
+ gmOpen=false
+         jump(target       ){
+  this.speed=1
+  const tone=this.c.tone
+  this.c=new Campaign();this.c.tone=tone
+  this.cx=0;this.cy=0;this.clock=0;this.volleySize=0;this.hitPlayed=false
+  this.full=false;this.rev=true;this.hits=[];this.gmOpen=false
+  if(target===25){this.c.built=4;this.c.enter(24);this.c.returnHome();return}
+  if(target!==1)this.c.enter(4)
+  if(target===16||target===17){
+   this.c.built=4;this.c.enter(16);this.c.advance()
+   if(target===17){
+    if(this.g.combatSound)this.c.assault.sfx=this.g.combatSound
+    this.c.assault.base.hp=0;this.c.assault.won=true;this.c.advance()
+   }
+  }
+  if(target===9){
+   this.c.level.lesson=8;this.c.level.won=true
+   this.c.level.kills=this.c.level.total
+   this.c.advance()
+  }
+ }
+         gmPanel(){
+  const g=this.g
+  g.clear()
+  g.rect(0,0,720,1280,'#081c25bb',0)
+  g.rect(36,408,648,842,'#112c30',26)
+  g.label(155,463,'GM  跳转',32,'#ffe2a3')
+  g.label(618,463,'关闭',24,'#d4ebe0')
+  for(const [i,[label,start,skip]] of gmRows.entries()){
+   const y=568+i*110
+   g.rect(60,y-46,600,92,'#224247',14)
+   g.label(194,y,label,25,'#fff7dc')
+   g.rect(334,y-32,skip?143:308,64,'#f7bf60',12)
+   g.label(skip?406:488,y,start===1||start===9||start===17?'播放':'进入',25,'#392513')
+   if(!skip)continue
+   g.rect(492,y-32,150,64,'#37615b',12)
+   g.label(567,y,'跳过',25,'#fff9df')
+  }
+  g.label(360,1222,'选择后将重置本次试玩进度',21,'#b2ccc1')
+ }
+ draw(dt       ){
+  if(this.gmOpen){this.gmPanel();return}
+  if(this.exitOpen){
+   const g=this.g
+   g.clear()
+   g.rect(0,0,720,1280,'#09141da8',0)
+   g.rect(112,510,496,252,'#ffedc3',6)
+   g.label(360,562,'退出当前战斗？',32,'#40271b')
+   g.label(360,614,'将返回营地，本局进度会重置',23,'#67492b')
+   g.rect(152,657,196,80,'#529635',5);g.rect(372,657,196,80,'#ce4723',5)
+   g.label(250,697,'继续战斗',25,'#ffffff');g.label(470,697,'退出',25,'#ffffff')
+   return
+  }
+  const f=this.c.fight===2?this.c.assault:this.c.n===4?this.c.level:null
+  if(!f||f.won||f.teaching||f.locked)this.speed=1
+  this.g.speed=this.speed
+  this.drawGame(dt*this.speed)
+  if(f&&this.g.hudVisible===true&&!f.won){
+   this.hits.unshift([360,104,648,152,()=>{}])
+   if(!f.teaching&&!f.locked)this.hits.unshift([297,1212,366,68,()=>{}])
+   this.hits.unshift([72,62,72,68,()=>{this.exitOpen=true}])
+   if(!f.teaching&&!f.locked)this.hits.unshift([551,1212,110,68,()=>{this.speed=3-this.speed}])
+  }
+  if(this.c.panel==='unlocked')return
+  const g=this.g
+  g.rect(627,400,81,59,'#172f38de',15)
+  g.label(668,430,'GM',25,'#ffda85')
+ }
+
+         skipStory(next         ,y=93){
+  const g=this.g,x=627
+  if(!g.skipPanel?.(x,y)){
+   g.rect(x-69,y-28,138,56,'#ffedcd',5)
+   g.label(x+36,y,'❯',23,'#674629')
+  }
+  g.label(x-11,y,'跳过',26,'#674629',.5,true)
+  this.hits.unshift([x,y-4,140,84,next])
+ }
+
+         rescueScene(dt       ){
+  const c=this.c,g=this.g,n=c.n,t=c.time,a=c.rescue
+  const world=typeof g.stage==='object'&&g.stage?g.stage.rescueScene(c,dt):{base:[360,600],hero:[240,560],officer:[460,600],guard:[360,600]}
+  const [x,ground]=world.base,y=ground-45
+  const R=(x,y,w,h,color,r=0)=>g.rect(x,y,w,h,color,r)
+  const L=(x,y,str,size=26,color='#243133')=>g.label(x,y,str,size,color)
+  const disk=(x,y,r,col)=>g.poly(Array.from({length:24},(_,i)=>[x+r*Math.cos(i*Math.PI/12),y+r*Math.sin(i*Math.PI/12)]),col)
+  const clamp=(v       )=>Math.min(1,Math.max(0,v))
+  const bubble=([bx,by]         ,str       )=>{
+   const w=42+str.length*25,h=by-(n===22?158:226)
+   bx=Math.max(w/2+10,Math.min(710-w/2,bx))
+   R(bx-w/2-2,h-2,w+4,65,'#30342f88',14);R(bx-w/2,h,w,59,'#fffef4',13)
+   g.poly([[bx-13,h+56],[bx+13,h+56],[bx,h+75]],'#fffef4')
+   L(bx,h+29,str,24)
+  }
+  if(n===17&&a<0){
+   if(t<1.15)return
+   const pulse=.5+.5*Math.sin(t*7),r=123+6*pulse
+   for(let i=0;i<48;i++){
+    const p=i*Math.PI/24,q=(i+1)*Math.PI/24
+    const pt=(a       ,d       )=>[x+d*Math.cos(a),y+d*Math.sin(a)]
+    g.poly([pt(p,r),pt(q,r),pt(q,1500),pt(p,1500)],'#10172c92')
+    g.line(...pt(p,r),...pt(q,r),4,'#ffde70')
+   }
+   const h=y-101-8*pulse
+   disk(x,h,49,'#ffb12444');disk(x,h,39,'#ffdb61');disk(x,h,33,'#dc5117')
+   g.poly([[-21,8],[-16,-13],[-10,-4],[1,-29],[17,-8],[21,10],[11,21],[-10,21]].map(([u,v])=>[x+u,h+v]),'#fff7ac')
+   disk(x,h+11,10,'#ffa129')
+   R(x-176,h-148,352,94,'#fffef5',13)
+   g.poly([[x-13,h-56],[x+13,h-56],[x,h-41]],'#fffef5')
+   L(x,h-117,'点击摧毁敌方基地',29);L(x,h-79,'解救被俘的英雄 A',24,'#ab461d')
+   const hx=x-11-18*pulse,hy=h+21+18*pulse
+   const hand=[[0,0],[7,-3],[28,17],[32,10],[42,11],[47,16],[56,17],[68,32],[65,48],[50,63],[31,59],[6,42],[5,34],[11,30],[25,35],[-3,7]].map(([u,v])=>[hx-u*1.22,hy+v*1.22])
+   g.poly(hand,'#fffdf4')
+   hand.forEach(([u,v],i)=>{const b=hand[(i+1)%hand.length];g.line(u,v,b[0],b[1],3,'#334039')})
+   g.line(hx-62,hy+78,hx-83,hy+58,14,'#79a742')
+   this.hits.push([x,y-25,250,283,()=>c.demolish()])
+   return
+  }
+  if(n===17){
+   if(a<.18)R(0,0,720,1280,'#fff6cc'+Math.round(172*(1-a/.18)).toString(16).padStart(2,'0'))
+   if(a<1.55){
+    for(let i=0;i<12;i++){
+     const u=clamp((a-i*.029)/1.15),angle=i*2.4
+     if(u<=0||u>=1)continue
+     const px=x+Math.cos(angle)*110*u,py=y-175*u+Math.sin(angle)*69*u
+     disk(px,py,(47+42*u)*Math.sin(Math.PI*u),u<.28?'#f78c24c0':u<.65?'#372d2aba':'#54423c52')
+    }
+    for(let i=0;i<5;i++)hitLight(g,x+Math.sin(i*4)*58,y+Math.cos(i*4)*37,(a-.058*i)/.66,2.55-i*.26,true,7*i)
+    for(let i=0;i<34;i++){
+     const u=clamp(a/(.6+i%8*.11)),dir=i*2.4,d=(90+i%6*38)*u
+     if(u===1)continue
+     const px=x+Math.cos(dir)*d,py=y+Math.sin(dir)*d-370*u*(1-u)
+     g.line(px,py,px-18*Math.cos(dir),py-18*Math.sin(dir),6*(1-u),'#ffe788')
+    }
+   }
+   for(let i=0;i<22;i++){
+    const age=a-.37-.023*i
+    if(age<0)continue
+    const p=clamp(age/.77),fly=clamp((age-1.02)/.65)**2
+    if(fly>=1)continue
+    const px=(x+Math.cos(2.4*i)*p*(84+i%6*28))*(1-fly)+(i%2?601:96)*fly
+    const py=(y+Math.sin(2.4*i)*p*90-(480+i%4*50)*p*(1-p))*(1-fly)-45*fly
+    const r=(13+i%4)*Math.min(1,age*10)
+    if(i%2){
+     g.poly([[px-r,py],[px,py-r*1.24],[px+r,py],[px,py+r*1.24]],'#8427af')
+     g.poly([[px-r,py],[px,py-r*1.24],[px+r,py],[px,py+4]],'#ef74ff')
+    }else{disk(px,py,r,'#ba6514');disk(px,py-2,r*.87,'#ffde39');disk(px-3,py-6,r*.39,'#fff8ad')}
+   }
+   if(a>2.35&&a<4.3)dialogue(g,'英雄 A','救救我！')
+   if(a>4.42&&a<5.24){
+    const p=(a-4.42)/.82
+    for(let i=0;i<10;i++){
+     const dx=Math.sin(i*2.4),dy=Math.cos(i*2.4),d=36+p*82
+     g.line(world.hero[0]+dx*d,world.hero[1]-66+dy*d,world.hero[0]+dx*(d+26),world.hero[1]-66+dy*(d+26),6*(1-p),'#fff3a4')
+    }
+   }
+   if(a>5.12)dialogue(g,'英雄 A','得救了！')
+  }
+  if(n===22&&t>3.6){
+   R(228,92,264,64,'#481d16dd',12);L(360,124,'北方据点',30,'#ffe2a3')
+   dialogue(g,'据点守卫',t<6.5?'西边的据点失守了！':'召集增援，准备反击！')
+  }
+  if(n>=18&&n<=21||n===23){
+   const officer=n===20
+   const [name,msg]=text[n].split('　')
+   if(n!==23)bubble(officer?world.officer:world.hero,'· '.repeat(1+Math.floor(t*4)%3).trim())
+   const letters=this.full?msg.length:Math.floor(t*17)
+   dialogue(g,name,storyLine(n),letters>=msg.length?'点击继续 ▶':'',384,letters)
+   this.hits.push([360,640,720,1280,()=>{if(c.n!==n)return;if(letters<msg.length){c.time=msg.length/17+.1;return}c.advance()}])
+  }
+  if(n>=17&&n<24&&(n>17||a>=0)){
+   this.skipStory(()=>{if(c.n===n){c.enter(24);c.time=8.9}})
+
+  }
+  if(n===24&&t>=3.6&&t<8.7){
+   dialogue(g,'军官','快速打扫战场，\n这些家伙的物资都归我们了')
+  }
+  if(n===24&&t>=8.9)R(0,0,720,1280,'#fffcf2'+Math.min(255,Math.round((t-8.9)*300)).toString(16).padStart(2,'0'))
+ }
+
+         rifleReveal(dt       ){
+  const c=this.c,g=this.g,a=c.time-c.finishedAt-3.1
+  const smooth=(v       )=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
+  const poly=(pts,k)=>g.poly(pts,k)
+  const disk=(x,y,r,k)=>poly(Array.from({length:48},(_,i)=>[x+r*Math.cos(i*Math.PI/24),y+r*Math.sin(i*Math.PI/24)]),k)
+  const alpha=(v       )=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,'0')
+  const label=(y,str,size,opacity=1)=>{
+   g.label(360,y+4,str,size,'#27331e'+alpha(opacity*.86))
+   g.label(360,y,str,size,'#ffffef'+alpha(opacity))
+  }
+  if(typeof g.stage==='object'&&g.stage)g.stage.rifleReveal(a,dt)
+  else g.rect(0,0,720,1280,'#9dde96')
+  // Leave the moving model clear in the centre; fade out to jade at the edges.
+  const pos=(angle       ,r       )=>[360+r*Math.cos(angle),568+1.11*r*Math.sin(angle)]
+  for(let i=0;i<48;i++){
+   const u=i*Math.PI/24,v=(i+1)*Math.PI/24
+   poly([pos(u,465),pos(v,465),pos(v,1000),pos(u,1000)],'#438e77')
+  }
+  for(let j=0;j<22;j++){
+   const r=465-j*15
+   const ring=[]
+   for(let i=0;i<=48;i++)ring.push(pos(i*Math.PI/24,r))
+   for(let i=48;i>=0;i--)ring.push(pos(i*Math.PI/24,r-15.4))
+   poly(ring,'#438e77'+alpha(smooth((r-140)/323)))
+  }
+  for(let i=0;i<15;i++){
+   const d=i*Math.PI*2/15+.09*Math.sin(i*73)+.018*a
+   poly([pos(d,177),pos(d-.061,950),pos(d+.089,950)],'#faffc81d')
+  }
+  const bloom=smooth((a-.86)/.14)*(1-smooth((a-1.02)/.29))
+  if(bloom>0){
+   for(let i=0;i<8;i++)disk(360,570,(205+25*i)*Math.sqrt(bloom),'#fff998'+alpha(.18*bloom))
+  }
+  for(let j=0;j<16;j++){
+   const q=(a*1.15+j*.618)%1,d=j*2.4,r=97+171*q
+   const x=360+r*Math.cos(d),y=563+r*.71*Math.sin(d)
+   const k=Math.sin(Math.PI*q)
+   if(a>.88)g.line(x,y,x+Math.cos(d)*53*k,y+Math.sin(d)*36*k,3,'#fff5a3'+alpha(.72*k))
+   if(j%3===0){
+    g.line(x-7*k,y,x+7*k,y,2,'#fffbe1');g.line(x,y-9*k,x,y+9*k,2,'#fffbe1')
+   }
+  }
+  const h=smooth((a-.17)/.29)
+  if(h>0){
+   const s=.68+.32*h+.08*Math.sin(Math.PI*h),y=320-35*(1-h)
+   const banner=(pts,k)=>poly(pts.map(([u,v])=>[360+u*s,y+v*s]),k+alpha(h))
+   for(const d of [-1,1]){
+    banner([[d*202,1],[d*306,3],[d*277,39],[d*306,74],[d*209,70]],'#e99f24')
+    banner([[d*208,69],[d*256,46],[d*209,21]],'#9f5518')
+   }
+   for(let i=0;i<48;i++){
+    const u=-256+i*512/48,v=u+10.9,b=12*(u/256)**2,e=12*(v/256)**2
+    const m=.5+.5*Math.cos(i*.75)
+    banner([[u,b-47],[v,e-47],[v,e+37],[u,b+37]],'#ff'+(193+Math.round(27*m)).toString(16)+(54+Math.round(44*m)).toString(16))
+   }
+   label(y-5,'装备升级',Math.round(49*s),h)
+  }
+  if(a>.88){
+   const f=smooth((a-.88)/.29)
+   label(752+22*(1-f),'Lv.2',Math.round(45+17*(1-f)),f)
+   g.rect(208,815,304,66,'#183f35'+alpha(.59*f),15)
+   disk(308,848,25,'#297975'+alpha(f));disk(308,848,21,'#65d7be'+alpha(f))
+   disk(308,846,13,'#fafff7'+alpha(f))
+   g.rect(291,848,34,6,'#227c71'+alpha(f),2)
+   g.rect(291,855,34,4,'#ffffff'+alpha(f),2)
+   g.label(393,848,'步枪手',30,'#ffffff'+alpha(f))
+  }
+  for(let i=0;i<32;i++){
+   const q=(a-.91-(i%7)*.054)/2.2
+   if(q<=0||q>=1)continue
+   const x=(i*173+51)%720+25*Math.sin(i+9*q),y=q*(520+210*Math.cos(i))**1.01
+   g.line(x,y,x+10*Math.cos(i+q*8),y+9*Math.sin(i+q*9),5,['#ff5679','#ffdf49','#69dcff','#c7f586'][i%4]+alpha(1-q))
+  }
+  if(a>=2.65){
+   label(1120,'点击空白处继续',25,.84+.14*Math.sin(a*4))
+   this.hits.push([360,640,720,1280,()=>{if(c.panel==='unlocked'){c.panel='return';c.finishedAt=c.time;this.hits=[]}}])
+  }
+ }
+
+         homeUI(dt       ){
+  const g=this.g,c=this.c,t=c.time,p=c.panel
+  if(p==='unlocked'&&c.buildingTarget==='barracks'){this.rifleReveal(dt);return}
+  const world=typeof g.stage==='object'&&g.stage?g.stage.home(c,dt):{castle:[495,701],barracks:[346,506]}
+  const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r)
+  const L=(x,y,s,size=26,k='#213b37')=>g.label(x,y,s,size,k)
+  const P=(pts,k)=>g.poly(pts,k)
+  const D=(x,y,r,k)=>P(Array.from({length:20},(_,i)=>[x+r*Math.sin(i*.314159),y+r*Math.cos(i*.314159)]),k)
+  const hit=(x,y,w,h,fn)=>this.hits.push([x,y,w,h,()=>{if(c.panel===p){fn();this.hits=[]}}])
+  const ink='#183832',gold='#ffd16a',white='#fffefa',green='#187058'
+  const click=(x,y,w,str,fn,col=green)=>{
+   R(x-w/2,y-33,w,76,'#152b2940',15);R(x-w/2,y-38,w,74,col,15)
+   L(x,y,str,28,col===gold?ink:white);hit(x,y,w,80,fn)
+  }
+  const pointer=(x,y)=>{
+   const a=7*Math.sin(t*6)
+   const pts=[[0,0],[8,-4],[31,16],[38,10],[51,13],[69,26],[72,45],[54,66],[31,61],[4,41],[7,31],[23,34]].map(([u,v])=>[x+u+a,y+v+a])
+   P(pts,white)
+   pts.forEach(([x,y],i)=>{const q=pts[(i+1)%pts.length];g.line(x,y,q[0],q[1],3,ink)})
+   g.line(x+52+a,y+69+a,x+76+a,y+45+a,14,'#64c968')
+  }
+  const icon=(id,x,y,s=1)=>{
+   const shape=(pts,col)=>P(pts.map(([u,v])=>[x+u*s,y+v*s]),col)
+   if(id===0){
+    for(const v of [-9,6]){
+     R(x-17*s,y+v*s,34*s,14*s,'#a45e2e',4*s)
+     D(x-14*s,y+(v+6)*s,7*s,'#ffd68c')
+     D(x-14*s,y+(v+6)*s,3*s,'#c88646')
+    }
+   }else if(id===1){
+    shape([[-20,7],[-10,-14],[8,-17],[20,4],[7,16],[-14,15]],'#758497')
+    shape([[-20,7],[-10,-14],[8,-17],[1,4]],'#e2e6eb')
+    shape([[1,4],[8,-17],[20,4],[7,16]],'#aebcca')
+   }else if(id===2){
+    R(x-17*s,y-15*s,34*s,32*s,'#d79542',4*s)
+    R(x-20*s,y-16*s,40*s,10*s,'#ffca66',2*s)
+    R(x-4*s,y-16*s,8*s,33*s,'#92572e')
+    R(x-6*s,y-5*s,12*s,10*s,'#fff1ba',2*s)
+   }else if(id===3){
+    shape([[-23,-5],[-12,-17],[12,-17],[23,-5],[0,20]],'#1673d8')
+    shape([[-23,-5],[-12,-17],[12,-17],[23,-5]],'#95faff')
+    shape([[-12,-5],[0,20],[12,-5]],'#39d5ff')
+    shape([[-12,-5],[0,-17],[12,-5]],white)
+   }else{
+    shape([[-24,-9],[18,-20],[25,10],[-17,21]],'#783dbe')
+    shape([[-22,-8],[17,-17],[22,6],[-16,16]],'#c493ff')
+    const star=Array.from({length:10},(_,i)=>[Math.sin(i*.628)*(i%2?5:11),-Math.cos(i*.628)*(i%2?5:11)])
+    shape(star,'#fff2a6')
+   }
+  }
+  const horde=(x,y,s)=>{
+   for(const i of [-2,2,-1,1,0]){
+    const u=x+i*73*s,v=y+Math.abs(i)*(-11*s),r=s*(1-.09*Math.abs(i))
+    const col=i===0?'#ab3326':'#782c28'
+    for(const d of [-1,1]){
+     g.line(u+d*11*r,v+30*r,u+d*29*r,v+78*r,19*r,col)
+     g.line(u+d*24*r,v,u+d*48*r,v-30*r,16*r,col)
+     D(u+d*48*r,v-30*r,10*r,'#e76642')
+    }
+    R(u-28*r,v-13*r,56*r,55*r,col,9*r)
+    D(u,v-37*r,29*r,'#511924');D(u,v-53*r,32*r,'#db4930')
+    R(u-35*r,v-46*r,70*r,10*r,'#ff7846',4*r)
+    for(const d of [-1,1]){
+     D(u+d*12*r,v-25*r,4*r,'#ffe76d')
+     g.line(u+d*9*r,v+4*r,u+d*16*r,v+34*r,6*r,'#e05e37')
+     R(u+(d*26-11)*r,v+61*r,24*r,17*r,'#491e26',3*r)
+    }
+    R(u-26*r,v+23*r,52*r,8*r,'#492029')
+    R(u-5*r,v+23*r,10*r,8*r,'#ffac5f')
+    g.line(u-15*r,v-69*r,u-4*r,v-78*r,5*r,'#ff9a58')
+    g.line(u-9*r,v-11*r,u+8*r,v-12*r,3*r,'#ee9853')
+   }
+  }
+  if(p==='hero'){
+   if(t<.72){R(0,0,720,1280,'#fffcf2'+Math.round(255*(1-t/.72)).toString(16).padStart(2,'0'));return}
+   R(115,148,490,238,'#263835',22);R(119,152,482,230,white,20)
+   P([[446,379],[506,379],[502,425]],white)
+   R(125,158,470,218,'#442932',15)
+   D(362,266,102,'#e56537');D(362,266,81,'#ffa649')
+   horde(360,267,1.14)
+   dialogue(g,'英雄 A','僵尸军团已呼叫增援，他们即将发动\n大规模攻击，我们必须升级武器','点击继续 ▶',576)
+   hit(360,640,720,1280,()=>{c.panel='incoming';c.alertAt=t;c.tone(410)})
+   return
+  }
+  const smooth=(q       )=>{q=Math.min(1,Math.max(0,q));return q*q*(3-2*q)}
+  const star=(x,y,r,col)=>P(Array.from({length:8},(_,j)=>[x+Math.cos(j*Math.PI/4)*r*(j%2?.26:1),y+Math.sin(j*Math.PI/4)*r*(j%2?.26:1)]),col)
+  const confetti=(time       )=>{
+   for(let i=0;i<62;i++){
+    const a=(time-i%13*.055)/2.7
+    if(a<=0||a>=1)continue
+    const x=(i*131)%720+36*Math.sin(i+7*a),y=a*1380-45
+    g.line(x,y,x+10*Math.cos(i+17*a),y+12*Math.sin(i+14*a),5,['#f04b48',gold,'#57c9ff','#78ed9b'][i%4])
+   }
+  }
+  if(p==='focus')return
+  // Draw the same animated unit in the incoming warning, docked button and mission header.
+  const mech=(x       ,y       ,s       ,dark=false)=>{
+   const color=k=>dark?'#200f19':k
+   const poly=(a,k)=>P(a.map(([u,v])=>[x+u*s,y+v*s]),color(k))
+   const stroke=(a,b,u,v,w,k)=>g.line(x+a*s,y+b*s,x+u*s,y+v*s,w*s,color(k))
+   const dot=(a,b,r,k)=>D(x+a*s,y+b*s,r*s,color(k))
+   for(const d of [-1,1]){
+    stroke(45*d,63,65*d,134,57,'#20263a')
+    stroke(54*d,91,80*d,110,37,'#a83432')
+    stroke(37*d,76,62*d,123,16,'#e95840')
+    stroke(76*d,3,178*d,29,76,'#27334f')
+    dot(145*d,23,54,'#151e34');dot(145*d,18,47,'#526485')
+   }
+   poly([[-201,-65],[-143,-43],[-126,50],[-171,79],[-221,32],[-235,-37]],'#922639')
+   poly([[-229,-40],[-189,-30],[-169,53],[-211,27]],'#e75b3e')
+   stroke(-171,3,-211,-160,61,'#263654')
+   stroke(-184,-8,-221,-160,24,'#657393')
+   dot(-211,-160,32,'#93a3c0');dot(-211,-160,24,'#212a47');dot(-211,-160,15,'#141929')
+   stroke(-213,-7,-179,2,13,'#ffbd57')
+   dot(172,21,59,'#952d3c');dot(181,15,49,'#263450')
+   for(const [u,v] of [[0,-24],[20,1],[-12,19],[17,30]]){
+    stroke(172+u,12+v,241+u,-23+v,28,'#171c36')
+    stroke(172+u,5+v,241+u,-30+v,11,'#647595')
+    dot(241+u,-23+v,15,'#b1b2c5');dot(241+u,-23+v,10,'#17172f')
+   }
+   stroke(-54,-76,-43,-140,8,'#616e83');dot(-43,-140,11,'#ffbd56')
+   poly([[-99,-63],[-58,-99],[108,-70],[87,92],[-86,78],[-114,55]],'#732433')
+   poly([[-99,-63],[-58,-99],[-78,59],[-114,55]],'#3b3950')
+   poly([[-58,-99],[108,-70],[88,74],[-78,59]],'#c83632')
+   poly([[-58,-99],[108,-70],[105,-58],[-48,-83],[-67,55],[-78,59]],'#fc7651')
+   poly([[27,-79],[106,-66],[97,-5],[12,-16]],'#e5523e')
+   stroke(26,-76,7,55,10,'#772331')
+   for(const v of [31,46])stroke(43,v,70,v+4,7,'#782032')
+   dot(17,-8,36,'#fe7622');dot(17,-8,25,'#ffcd6a')
+   if(!dark){
+    D(x+17*s,y-8*s,(15+3*Math.sin(t*12))*s,'#fffad2')
+    if(s>.42){
+     for(let j=0;j<7;j++){
+      const a=(t*1.3+j/7)%1
+      D(x+(-211-39*a+12*Math.sin(a*9))*s,y-(190+a*116)*s,(8+13*a)*s,'#ecfaff60')
+     }
+     if(Math.sin(t*12)>.2)for(const [u,v,a,b] of [[-46,-124,-10,-112],[-10,-112,-31,-91],[-31,-91,5,-64]])stroke(u,v,a,b,5,'#aefaff')
+    }
+   }
+  }
+  const countdown=()=>{
+   const total=Math.max(0,Math.ceil(865-(t-c.alertAt)))
+   return [Math.floor(total/60),total%60].map(v=>String(v).padStart(2,'0')).join(':')
+  }
+  if(p==='incoming'){
+   const a=t-c.alertAt,f=smooth((a-.86)/.66)
+   const x=360-283*f,y=626-432*f-126*Math.sin(f*Math.PI),s=(.78-.55*f)*(.52+.48*smooth(a/.23)+.11*Math.sin(Math.PI*smooth(a/.36)))
+   D(x,y,201*s,'#ff3e201f');D(x,y,172*s,'#ff931834')
+   for(let i=0;i<14;i++){
+    const d=i*Math.PI/7+t*.32
+    P([[x,y],[x+242*s*Math.cos(d),y+242*s*Math.sin(d)],[x+220*s*Math.cos(d+.14),y+220*s*Math.sin(d+.14)]],'#ffdd754b')
+   }
+   mech(x,y,s)
+   if(f<.65){R(x-110,y+124,220,53,'#1f2229c9',11);L(x,y+150,'敌军来袭',30,white)}
+   return
+  }
+  if(p==='pin'){
+   const [x,y]=c.focusTo===1?world.castle:world.barracks
+   const h=y+66,b=h-119+11*Math.sin(t*6)
+   D(x,h,57+6*Math.sin(t*6),'#d0ff7c75');D(x,h,49,'#295a38');D(x,h,44,'#81d74b')
+   D(x,h,37,'#50b744')
+   P([[-26,0],[0,-26],[26,0],[12,0],[12,20],[-12,20],[-12,0]].map(([a,d])=>[x+a,h+d]),white)
+   for(const [s,k] of [[1.13,'#ac5a16'],[1.06,white],[1,'#ffb614']]         )
+    P([[-25,-49],[25,-49],[25,0],[48,0],[0,48],[-48,0],[-25,0]].map(([u,v])=>[x+s*u,b+s*v]),k)
+   R(x-20,b-41,40,11,'#ffdc5f',4)
+   hit(x,h-56,171,267,()=>{c.panel=c.focusTo===1?'castle':'barracks';c.tone(560)})
+   return
+  }
+  if(p==='mission'){
+   const a=t-c.missionAt,enter=smooth(a/.28),y=84*(1-enter)
+   const done=c.castleLevel===2
+   R(0,0,720,1280,'#07101a'+Math.round(211*smooth(a/.17)).toString(16).padStart(2,'0'))
+   if(a<.045)return
+   R(39,323+y,642,788,'#0a162779',27)
+   R(39,310+y,642,792,'#dcecf1',24)
+   R(39,310+y,642,360,'#4468a2',23)
+   for(let i=0;i<12;i++)R(39,495+y+i*15,642,16,'#dcecf1'+Math.round(255*(i+1)/12).toString(16).padStart(2,'0'))
+   D(361,411+y,282,'#ff36322b');D(361,411+y,244,'#ff353530')
+   for(let j=0;j<26;j++){
+    const d=j*2.4,r=110+45*Math.sin(j*41+t*3)
+    P([[490,374+y],[490+Math.cos(d)*r,374+y+Math.sin(d)*r],[490+Math.cos(d+.27)*r*.8,374+y+Math.sin(d+.27)*r*.8]],j%2?'#ffb43e':'#fff398')
+   }
+   mech(335,411+y,1.08+.08*Math.sin(Math.PI*enter),a<.43)
+   if(a<.64){
+    const f=Math.sin(Math.PI*Math.min(1,a/.64))
+    for(let i=0;i<4;i++)D(354,403+y,(102-25*i)*f,['#ff151534','#ff5e2059','#ff9e35a1','#fffbbc'][i])
+    P([[354-242*f,403+y],[354,393+y],[354+242*f,403+y],[354,413+y]],'#fff9bc')
+   }
+   for(let i=0;i<11;i++)D(59+i*60,634+y+9*Math.cos(i*4+t),49+10*Math.sin(i),'#dcecf19a')
+   L(641,354+y,'×',42,white)
+   hit(640,354+y,70,75,()=>c.panel=c.claimed?'done':c.barracksLevel===2&&!done?'return':'alert')
+   if(a<.22)return
+   for(const d of [-3,3])L(360+d,625+y+3,'敌军来袭',54,white)
+   L(360,625+y,'敌军来袭',54,'#1269ba')
+   R(243,665+y,234,58,'#3a3743de',12)
+   L(360,694+y,'00:'+countdown(),36,'#ff7060')
+   if(a<.33)return
+   g.line(139,756+y,292,756+y,2,'#a9bfcb');g.line(428,756+y,581,756+y,2,'#a9bfcb')
+   L(360,756+y,'奖励',26)
+   for(let i=0;i<2;i++){
+    const x=295+130*i,v=825+y+32*(1-smooth((a-.33-i*.05)/.21))
+    R(x-52,v-50,104,105,i?'#6f358b':'#bc7320',12)
+    R(x-49,v-47,98,96,i?'#c375ec':'#ffbc41',10)
+    icon(4-i,x-4,v-8,1.43)
+    L(x+25,v+31,i?'50':'5',23,'#392331');L(x+24,v+29,i?'50':'5',23,white)
+   }
+   for(let i=0;i<2;i++){
+    if(a<.48+i*.08)continue
+    const level=i?c.barracksLevel:c.castleLevel,ok=level===2
+    const v=938+y+i*94+32*(1-smooth((a-.48-i*.08)/.17))
+    R(54,v-41,612,83,'#f8fdff',10)
+    P([[77,v+18],[101,v-23],[125,v+18]],ok?green:'#b7c7ce')
+    L(101,v+5,ok?'✓':'!',21,white)
+    L(289,v,(i?'步枪兵营':'主堡')+'升至2级  ('+level+'/2)',24,'#283d4c')
+    const active=!ok||!i&&!c.claimed
+    R(496,v-31,154,66,active?ok?'#166342':'#165397':'#9aaeb5',11)
+    R(498,v-30,150,59,active?ok?'#2ca66a':'#359bf0':'#bbccd2',10)
+    R(502,v-28,142,9,'#ffffff52',4)
+    L(573,v,ok?i?'已完成':c.claimed?'已领取':'领取':'前往',25,white)
+    if(active)hit(573,v,162,82,()=>{
+     if(ok)c.claimMission()
+     else{c.guidePin=true;c.focusBuilding(i?-1:1);c.tone(410)}
+    })
+   }
+   return
+  }
+
+  const taskBar=()=>{
+   const complete=c.castleLevel===2
+   const guide=p==='return'||p==='alert'&&!c.claimed&&c.missionAt>0||p==='building'&&c.remaining<1.4
+   const y=1157
+   R(22,y-36,407,75,'#17272ece',15)
+   R(26,y-32,399,65,complete?'#ffcf58':'#263635ed',12)
+   R(31,y-41,65,76,'#935222',9);R(35,y-38,57,69,'#f4bb54',8)
+   R(40,y-31,47,56,'#206e50',5);R(48,y-45,31,14,'#ffe39a',5)
+   L(64,y-2,complete?'✓':'!',33,gold)
+   L(242,y,'将主堡升至2级  ('+c.castleLevel+'/2)',24,complete?ink:white)
+   L(397,y,'›',35,complete?ink:gold)
+   if(guide){
+    const h=y-102+10*Math.sin(t*6)
+    const arrow=(s,k)=>P([[-22,-49],[22,-49],[22,0],[43,0],[0,45],[-43,0],[-22,0]].map(([u,v])=>[229+u*s,h+v*s]),k)
+    arrow(1.1,'#9b571c');arrow(1.04,'#fff4a6');arrow(.95,'#ffb413')
+    R(213,h-40,32,10,'#ffe881',4)
+   }
+   if(p==='alert'||p==='return')hit(223,y,416,85,()=>{if(complete)c.showMission();else c.focusBuilding(1)})
+  }
+  if(p==='gift'||p==='celebrate'){
+   const hq=c.buildingTarget==='castle',age=t-c.finishedAt
+   const [x,y]=hq?world.castle:world.barracks
+   if(p==='gift'){
+    const s=.74+.26*smooth(age/.18)+.055*Math.sin(age*9)
+    const shape=(pts,col)=>P(pts.map(([u,v])=>[x+u*s,y-53+v*s]),col)
+    for(const side of [-1,1]){
+     const f=(u,v)=>[u*side,v]
+     shape([f(0,5),f(87,-33),f(87,41),f(0,83)],side<0?'#f7a12b':'#dd6a24')
+     shape([f(0,-12),f(95,-53),f(95,-22),f(0,22)],side<0?'#ffce51':'#ff9233')
+     shape([f(32,-26),f(55,-36),f(55,57),f(32,68)],side<0?'#f04430':'#b42c25')
+    }
+    shape([[-95,-53],[0,-97],[95,-53],[0,-10]],'#ffda5b')
+    for(const d of [-1,1])shape([[-57*d,-71],[-35*d,-81],[58*d,-36],[36*d,-26]],'#ef5331')
+    D(x,y-108,42*s,'#b65616');D(x,y-114,41*s,'#ffbb32');D(x,y-114,32*s,'#ec871a')
+    star(x,y-114,29*s,'#fff5a3')
+    for(let j=0;j<7;j++)star(x+104*Math.sin(j*2.4+age),y-59+97*Math.cos(j*2.4+age),5+4*Math.sin(age*7+j),white)
+    taskBar()
+    R(188,830,344,66,'#182d30e8',18)
+    L(360,862,'点击礼盒完成升级',27,gold)
+    pointer(x+54,y-17)
+    hit(x,y-59,234,235,()=>c.openGift())
+    return
+   }
+   if(hq&&age<2.45)taskBar()
+   if(age>=1.95&&age<2.98){
+    const a=(age-1.95)/1.03
+    D(x,y-50,145*(1-a),'#fffac2ae')
+    for(let i=0;i<17;i++){
+     const dx=Math.cos(i*2.4),dy=Math.sin(i*2.4),r=(42+i%5*36)*Math.sqrt(a)
+     g.line(x+dx*r*.35,y-50+dy*r*.35,x+dx*r,y-50+dy*r,12*(1-a),'#ffe882bf')
+     star(x+dx*r,y-50+dy*r,16*(1-a),white)
+    }
+   }
+   if(!hq)return
+   const wall=world.walls||[]
+   if(age>3.25&&age<6.76)for(let j=0;j<wall.length;j++){
+    const [a,b]=wall[j],[u,v]=wall[(j+1)%6]
+    for(let i=0;i<10;i++){
+     const k=(age-3.25-.07*(j+i%4))%1.28/1.28
+     if(k<=0)continue
+     const size=(23+18*k)*Math.sin(Math.PI*k)*(1-smooth((age-5.9)/.86))
+     D(a+(u-a)*i/10+10*Math.sin(i*32+k*3),b+(v-b)*i/10-48*k,size,'#fff9e6c7')
+    }
+   }
+   if(age>=6&&age<7.55&&wall.length){
+    const k=Math.sin((age-6)*Math.PI/1.55)
+    P(wall,'#ffe581'+Math.round(k*130).toString(16).padStart(2,'0'))
+    wall.forEach(([x,y],i)=>{const b=wall[(i+1)%6];g.line(x,y,b[0],b[1],13*k,'#ffdc74aa')})
+   }
+   if(age>6.7){
+    for(let j=0;j<10;j++){
+     const a=(age-6.7-j*.265)/.97
+     if(a<0||a>=1)continue
+     const bx=360+213*Math.cos(2.4*j),by=514+165*Math.sin(j*2.4)
+     for(let i=0;i<16;i++){
+      const r=(88+27*(i%2))*(1-(1-a)**3),dx=Math.sin(i*.393),dy=Math.cos(i*.393)
+      const px=bx+dx*r,py=by+dy*r+60*a*a
+      g.line(px,py,px-23*dx*(1-a),py-23*dy*(1-a),5*(1-a),[gold,'#84ffdc','#ff8372','#74caff'][j%4])
+      D(px,py,3*(1-a),white)
+     }
+    }
+    confetti(age-6.7)
+   }
+   return
+  }
+  if(p==='unlocked'){
+   const age=t-c.finishedAt-10.4
+   const pop=(a       )=>{const k=smooth(a/.43);return k+.16*Math.sin(k*Math.PI)}
+   R(0,0,720,1280,'#0a1018'+Math.round(212*smooth(age/.26)).toString(16).padStart(2,'0'))
+   const s=pop(age),cy=328
+   const shape=(pts,col)=>P(pts.map(([u,v])=>[360+s*u,cy+s*v]),col)
+   if(s>.02){
+    for(let i=0;i<18;i++){
+     const a=i*Math.PI/9+t*.24,r=216+60*Math.cos(i*17)
+     shape([[0,0],[r*Math.cos(a),r*Math.sin(a)],[r*Math.cos(a+.12),r*Math.sin(a+.12)]],'#ffcd4826')
+    }
+    for(const d of [-1,1])for(let j=0;j<3;j++){
+     const y=-84+j*44,w=246-35*j
+     shape([[60*d,y+20],[w*d,y-20],[(w-22)*d,y+24],[59*d,y+64]],'#ab5721')
+     shape([[60*d,y+12],[w*d,y-26],[(w-20)*d,y+12],[59*d,y+54]],j===0?'#fff095':'#ffc850')
+    }
+    for(const [r,k] of [[120,'#a85618'],[112,'#ffca46'],[99,'#fff1a0'],[90,'#204c46']]         )shape([[0,-r],[r,0],[0,r],[-r,0]],k)
+    L(360,cy,'2',Math.max(1,Math.round(93*s)),'#fff1a1')
+    L(360,144,'主堡升级',Math.max(1,Math.round(48*s)),white)
+    for(let i=0;i<9;i++)star(360+s*205*Math.sin(i*2.4),cy+87*s*Math.cos(i*2.4),s*(7+5*Math.sin(5*t+i)),white)
+   }
+   if(age>.31){
+    const y=482+50*(1-smooth((age-.31)/.3))
+    R(74,y,572,136,'#f8ffff24',16)
+    L(189,y+45,'主堡等级',26,white);L(420,y+45,'Lv.1',27,white);L(478,y+45,'›',34,gold);L(549,y+45,'Lv.2',29,'#92ff9d')
+    L(189,y+96,'营地范围',26,white);L(490,y+96,'已扩建',27,'#92ff9d')
+   }
+   if(age>.65){
+    const k=pop(age-.65),y=842
+    L(360,696,'解锁新建筑',32,gold)
+    const model=(pts,col)=>P(pts.map(([u,v])=>[360+u*k,y+v*k]),col)
+    for(let i=0;i<14;i++){
+     const a=i*Math.PI/7+t*.36
+     model([[0,0],[134*Math.cos(a),104*Math.sin(a)],[134*Math.cos(a+.13),104*Math.sin(a+.13)]],'#9bf5ea30')
+    }
+    model([[-123,22],[-63,-20],[62,-20],[123,22],[62,79],[-63,79]],'#428476')
+    model([[-123,12],[-63,-33],[62,-33],[123,12],[62,64],[-63,64]],'#c5f2d6')
+    model([[-75,-24],[0,5],[0,53],[-75,21]],'#2f7761')
+    model([[75,-24],[0,5],[0,53],[75,21]],'#1b4f49')
+    model([[-75,-24],[0,-56],[75,-24],[0,9]],'#76b798')
+    for(const u of [-44,-3,38]){
+     model([[u-14,-8],[u+8,-81],[u+32,-73],[u+9,1]],'#497281')
+     model([[u-10,-7],[u+12,-80],[u+24,-76],[u+2,-3]],white)
+     model([[u+7,-79],[u+28,-104],[u+32,-71]],'#ff6240')
+     model([[u-6,-28],[u+15,-21],[u+18,-31],[u-3,-38]],gold)
+    }
+    L(360,983,'导弹兵营',Math.round(33*Math.max(.1,k)),white)
+   }
+   confetti(age)
+   if(age>1.08){
+    L(360,1132+5*Math.sin(t*5),'点击任意位置继续',24,'#ffecbb')
+    hit(360,640,720,1280,()=>c.panel='alert')
+   }
+   return
+  }
+
+  const wallet=[c.wood,c.stone,c.stock,c.diamonds,c.tickets]
+  R(15,35,690,72,'#142f31f2',19)
+  wallet.forEach((value,i)=>{icon(i,48+i*138,70,.88);L(107+i*138,70,String(value),24,white)})
+  const [ax,ay]=world.castle,[bx,by]=world.barracks
+  const badge=(x,y,str)=>{R(x-89,y+23,178,39,'#18312de6',11);L(x,y+43,str,20,white)}
+  const modal=['mission','castle','barracks','reward'].includes(p)
+  if(!modal){badge(ax,ay,'主堡  Lv.'+c.castleLevel);badge(bx,by,'步枪兵营  Lv.'+c.barracksLevel)}
+  if(p==='return'||p==='alert'||p==='building')taskBar()
+  if(p==='alert'||p==='return'||p==='done'||p==='building'){
+   const done=c.castleLevel===2
+   const guide=p==='alert'&&!done&&c.missionAt===0
+   if(guide){
+    R(0,0,720,1280,'#0713246a')
+    this.hits=[]
+   }
+   const w=218*smooth((t-c.alertAt-1.52)/.19)
+   R(50,145,w+18,88,'#772536',12)
+   R(53,147,w+13,82,done?green:'#dc512c',11)
+   R(56,149,w+7,37,done?'#329673':'#ff9256',8)
+   mech(73,190,.238)
+   if(w>190){
+    L(192,169,done?c.claimed?'已完成':'领取奖励':countdown(),24,white)
+    L(192,209,'敌军来袭',22,white)
+   }
+   if(p!=='building')hit(151,187,266,105,()=>c.showMission())
+   if(guide||p==='alert'&&!c.claimed){
+    D(255,147,12+2*Math.sin(t*7),gold)
+    pointer(175,192)
+   }
+   if(guide)return
+   if(p==='return'){
+    R(137,891,446,68,ink,18);L(360,925,'兵营已升级，可继续升级主堡',25,white)
+    D(ax,ay-103,33,green);L(ax,ay-104,'↑',44,white);pointer(ax+9,ay-97)
+    hit(ax,ay-42,210,245,()=>c.focusBuilding(1))
+   }
+   if(!done&&p==='alert')hit(ax,ay-20,160,160,()=>c.focusBuilding(1))
+   if(c.claimed){R(138,1000,444,67,ink,14);L(360,1033,'主堡已升至 2 级 · 奖励已领取',25,gold)}
+  }
+  if(p==='building'){
+   const castle=c.buildingTarget==='castle',[x,y]=castle?world.castle:world.barracks
+   const q=1-c.remaining/(castle?5:3)
+   R(x-91,y-111,191,63,'#101c20ed',14)
+   D(x-73,y-81,34,'#172828');D(x-73,y-81,28,'#245741')
+   L(x-73,y-84,'↑',40,'#88ff72')
+   for(let j=0;j<Math.floor(q*40);j++){
+    const a=j*Math.PI/20,b=a+Math.PI/20
+    g.line(x-73+31*Math.sin(a),y-81-31*Math.cos(a),x-73+31*Math.sin(b),y-81-31*Math.cos(b),5,'#87f976')
+   }
+   L(x+24,y-82,'00:0'+Math.ceil(c.remaining-1e-8),33,white)
+   R(x-33,y-58,122*q,5,'#83eb68',2)
+   R(218,265,284,56,'#18312de6',14);L(360,293,(castle?'主堡':'步枪兵营')+'升级中',26,white)
+   return
+  }
+  const age=t-c.finishedAt
+  if(age<1.2&&!modal){
+   const [x,y]=c.buildingTarget==='castle'?world.castle:world.barracks
+   for(let j=0;j<18;j++){
+    const a=j*2.4,r=72+age*85
+    D(x+r*Math.cos(a),y-50+r*.73*Math.sin(a)-age*36,6*(1-age/1.2),gold)
+   }
+  }
+  if(!modal)return
+  R(0,115,720,1165,'#08182091')
+  const reward=p==='reward',castle=p==='castle',locked=castle&&c.barracksLevel<2
+  const title=reward?'获得奖励':castle?'主堡':'步枪兵营'
+  R(53,278,614,687,'#10292988',26);R(53,268,614,687,'#fffdf5',26)
+  R(53,268,614,140,'#19584b',25);R(53,371,614,37,'#19584b')
+  L(360,322,title,38,white)
+  L(360,378,reward?'主堡升级完成':'Lv.1   →   Lv.2',24,gold)
+  if(!reward){L(619,315,'×',42,white);hit(619,315,78,82,()=>{c.focusBuilding(0);c.panel=c.claimed?'done':c.barracksLevel===2&&c.castleLevel===1?'return':'alert'})}
+  if(reward){
+   L(360,479,'将主堡升至 2 级',35)
+   L(360,536,c.castleLevel===2?'已完成  1 / 1':'进行中  0 / 1',24,green)
+   for(let i=0;i<2;i++){
+    const x=237+246*i
+    R(x-106,584,212,173,i?'#ede1fc':'#d6f3fc',19)
+    icon(i+3,x,643,1.94);L(x,719,i?'招募券 × 5':'钻石 × 50',27)
+   }
+   click(360,857,345,'确定',()=>c.panel='done',gold)
+  }else{
+   L(360,453,'升级消耗',26,green)
+   for(let i=0;i<(castle?3:2);i++){
+    const y=518+69*i
+    icon(i,139,y);L(211,y,['木头','石头','物资'][i],26)
+    L(486,y,wallet[i]+' / '+(castle?100:50),27,green)
+   }
+   R(85,703,550,83,locked?'#ffebdc':'#e2f3de',14)
+   L(360,745,castle?(locked?'前置条件   步枪兵营需升至 2 级':'步枪兵营 2 级   已满足'):'升级耗时   00:03',26,locked?'#ae421e':green)
+   click(360,863,411,locked?'前往升级步枪兵营':castle?'升级主堡   00:05':'升级步枪兵营   00:03',()=>{if(locked)c.focusBuilding(-1);else c.startWork()},locked?'#247aaa':green)
+   if(locked)pointer(501,875)
+  }
+ }
+
+ drawGame(dt       ){
+ const g=this.g,c=this.c,old=c.n;c.tick(dt);this.clock+=dt
+ if(old!==c.n){this.rev=true;this.full=false}
+ const n=c.n,t=c.time,F=c.fight,T=this.clock
+ this.hits=[];g.clear()
+ if(n===25){this.homeUI(dt);return}
+ if(n>=17&&!F){this.rescueScene(dt);return}
+ if(n===4||F===2){drawFirst(g,c,this.hits,dt);return}
+ const R=(x,y,w,h,k,r=0)=>g.rect(x,y,w,h,k,r),L=(x,y,s,size=23,k='#fff4d5')=>g.label(x,y,s,size,k)
+ const button=(x,y,w,h,s,fn,k='#e89838')=>{R(x-w/2,y-h/2+5,w,h,'#412d25',13);R(x-w/2,y-h/2,w,h,k,13);L(x,y,s,23);this.hits.push([x,y,w,h,fn])}
+ const hex=(x,y,r,k)=>g.poly(Array.from({length:6},(_,i)=>[x+r*Math.cos(i*Math.PI/3),y+r*.7071*Math.sin(i*Math.PI/3)]),k)
+ const run=n===1?Math.max(0,1-t/6.25):0,fetch=n===11?1-Math.abs(1-t/3):0
+ const rowHalf=39.19*(F&&typeof g.stage==="object"&&g.stage?g.stage.projection:1)
+ const focus=F?(c.front[1]*rowHalf-110)/686:n===1?run:n===9||n===15||n>=17?1:fetch
+ const dest=n>=22?1.55:n===15?Math.min(1,(4-t)*.5):focus
+ const smoothing=T===dt?1:1-Math.exp(-dt*4)
+ this.cx+=(dest*296-this.cx)*smoothing;this.cy+=(-dest*686-this.cy)*smoothing
+ const X=360-this.cx,Y=676-this.cy
+ const stage=typeof g.stage==="object"?g.stage:null
+ if(stage&&n>=9&&n<=16&&!F){
+  this.cx=0;this.cy=0
+  const world=stage.aftermath(c,dt,g.combatSound)
+  for(const [x,y,age,size] of world.flashes)hitLight(g,x,y,age,size,true,Math.round(x))
+  if(n===10||n===13&&t>=1){
+   dialogue(g,'军官',storyLine(n))
+  }
+  if(n===11&&t>1.45&&t<2.65)L(360,482-(t-1.45)*40,'木头 +20',29,'#fff3ae')
+  if(n===15&&t>=3&&t<6.65){
+   const [hx,hy]=world.hero
+   R(hx-88,hy-143,176,47,'#51271fe8',12)
+   L(hx,hy-120,'被俘的英雄 A',22,'#ffe6af')
+   g.poly([[hx-10,hy-96],[hx+10,hy-96],[hx,hy-84]],'#51271f')
+  }
+  if(n===16)dialogue(g,'站岗士兵','敌袭！','点击双剑，突破包围')
+  if(n===12||n===14||n===16){
+   const target=n===12?world.wall:n===14?world.site:world.sentry
+   const x=target[0],y=target[1]-(n===16?158:114)+5*Math.sin(T*5)
+   if(!g.actionMarker?.(n===16?'Battle':'Build',x,y,.78)){
+    const badge=(r       ,col       )=>g.poly(Array.from({length:6},(_,i)=>[x+r*Math.sin(i*Math.PI/3),y+r*Math.cos(i*Math.PI/3)]),col)
+    badge(58,'#40301b');badge(54,'#ffe196');badge(48,n===16?'#af4225':'#226e61')
+    g.poly([[x-13,y+49],[x+13,y+49],[x,y+72]],'#ffdd88')
+    const stroke=(a,b,u,v,w,k)=>g.line(x+a,y+b,x+u,y+v,w,k)
+    if(n===16){
+     for(const d of [-1,1]){
+      stroke(-19*d,20,22*d,-23,8,'#fff6cf')
+      stroke(-25*d,6,-6*d,25,6,'#ffbc45')
+     }
+    }else{
+     stroke(-19,24,11,-10,13,'#663e26')
+     stroke(-19,22,10,-11,8,'#faae46')
+     g.poly([[-16,-17],[-3,-31],[28,-5],[15,10],[0,-3],[-10,-6]].map(([u,v])=>[x+u,y+v]),'#fff4d6')
+    }
+   }
+   this.hits.push([x,y,118,124,()=>{if(c.n===n&&!c.fight)c.advance()}])
+  }
+  if(n>=12&&!(n===15&&t>1)){
+   const prompt=n===12?'点击锤子加固围墙    ·    木头 20':n===14?'点击锤子建造步枪兵营    ·    金币 20':n===15?'步枪兵营建造中':''
+   g.hudVisible=!!g.hud?.drawCamp?.(n,c.stock,c.wood,c.units,prompt)
+   if(!g.hudVisible){
+    R(26,38,668,72,'#ffedcd',6)
+    L(143,74,'内城 · 营地',25,'#674629');L(385,74,'金币  '+c.stock,23,'#674629');L(575,74,'木头  '+c.wood,23,'#674629')
+    if(prompt){R(102,1110,516,74,'#ffedcd',6);L(360,1147,prompt,25,'#674629')}
+   }
+   if(c.ttl>0)L(360,1060,c.msg)
+  }
+  return
+ }
+
+ const inner=stage&&n<=3
+ const camp=inner?stage.innerCamp(c,dt,g.combatSound):null
+ const officer=camp?camp.officer:[X+96,Y+39.19]
+ if(camp)for(const [x,y,t,id] of camp.flashes)hitLight(g,x,y,t,camp.zoom,false,id)
+ if(camp&&n<=2){
+  const time=n===1?t:8+t
+  if(time<1.34){
+   const q=Math.min(1,Math.max(0,(time-.34)))
+   const alpha=Math.round(234*(1-q*q*(3-2*q)))
+   R(0,0,720,1280,'#dbe4bd'+alpha.toString(16).padStart(2,'0'))
+  }
+  // The call lasts three seconds. At the gate the officer takes over.
+  const help=time>=2.3&&time<5.3,order=time>=5.3&&time<8.3
+  if(help||order)dialogue(g,help?'小兵':'军官',help?'救命啊！！！':'快进来拿起武器战斗')
+  return
+ }
+ if(!inner){
+ if(stage){stage.dt=dt;stage.begin(X,Y,c)}else R(0,0,720,1280,'#72744a')
+ const tile=(i,j)=>[X+i*96,Y+(j+(i&1)*.5)*78.38]
+ const box=(x,y,w,h,k)=>{R(x-w/2,y-h,w,h,k,4);R(x-w/2,y-h,w,5,'#ffe7ad55',2);R(x+w*.28,y-h,w*.22,h,'#241e2333',2)}
+ const shadow=(x,y,r)=>hex(x+5,y+3,r,'#22293455')
+ if(!stage)for(let i=-5;i<=10;i++)for(let j=-24;j<=10;j++){
+  let [x,y]=tile(i,j);if(x< -80||x>800||y< -90||y>1400)continue
+  const city=Math.hypot(x-X,(y-Y)*1.414)<260,road=y<Y&&Math.abs(x-X+(y-Y)*.43)<122
+  const a=Math.abs(Math.sin(i*37+j*97))
+  hex(x,y,64,city?'#936a47':road?'#ac7952':'#505b40')
+  hex(x,y-3,63,city?'#d7ab74':road?'#bf9264':a>.55?'#859053':'#78854e')
+  if(!city&&!road&&a>.68){
+   shadow(x,y,26);box(x,y,14,41,'#684332')
+   for(let l=0;l<3;l++)hex(x,y-25-l*16,32-l*6,['#394932','#526331','#708638'][l])
+   box(x,y-70,9,6,'#91a84e')
+  }else if(!city&&!road&&a<.24){shadow(x,y,20);hex(x,y-6,19,'#69616a');hex(x-4,y-13,14,'#948793')}
+ }
+ const base=(x,y,type)=>{
+ if(stage)return stage.building(x-X,y-Y,type)
+
+ const enemy=type===4
+ box(x,y,77,59,enemy?'#503c37':'#9a6944')
+ box(x,y,22,37,'#392f29')
+ const roof=['#436778','#486044','#95602a','#424b61','#873d32'][type]
+ hex(x,y-58,51,roof);hex(x,y-65,43,roof)
+ if(type===2){for(let u of [-18,12])box(x+u,y-50,26,25,'#d49544')}
+ else if(type===3){for(let u of [-17,0,17])box(x+u,y-46,12,42,'#30383a')}
+ else {box(x,y-64,4,43,'#372f28');g.poly([[x,y-107],[x+32,y-98],[x,y-89]],enemy?'#fc6944':'#6dc4ed')}
+ }
+ base(X,Y,n<9?0:2)
+ if(c.built>=4)base(X+96,Y-39,1)
+ for(const i of c.owned){const [a,b,k]=c.plots[i];if(k&&k!==3&&k!==7)base(X+a,Y+b,k)}
+
+ let ex=X+384,ey=Y-783.8
+ if(n>=15&&n<17)base(ex,ey,4)
+ else if(stage){if(n>=9&&n<17)stage.put("Ruins",ex-X,ey-Y)}else for(let i=-2;i<3;i++)box(ex+i*19,ey+Math.cos(i*4)*13,21,20,'#53433a')
+ if(n>=17)base(ex,ey,0)
+ if(n>=21)base(X+459,Y-1063,4)
+ const actor=(x,y,z=0,move=false,armed=false)=>{
+ if(stage)return stage.actor(x-X,y-Y,z,move,armed,c)
+ const skin=z===1?'#adb575':'#efad71',coat=['#66652e','#942f31','#374b38','#296a85','#a96c30'][z],step=move?Math.sin(T*17+x*.02)*6:0
+ shadow(x,y,19)
+ for(let h of [-1,1]){box(x+h*8,y+h*step,13,20,'#49322a');box(x+h*18,y-18-h*step,10,19,coat);box(x+h*18,y-15-h*step,9,9,skin)}
+ box(x,y-13,29,29,coat);box(x,y-14,29,5,'#553426')
+ box(x,y-37,33,26,skin)
+ for(let h of [-1,1])box(x+h*7,y-46,5,6,z===1?'#ff7819':'#38251d')
+ if(z!==1){hex(x,y-62,z===2?25:22,coat);box(x,y-53,43,6,z===2?'#f6bd4c':'#504e28')}
+ else box(x,y-61,11,7,'#283e37')
+ if(armed){box(x+15,y-22,9,44,'#333134');box(x+15,y-28,12,15,'#71644d')}
+ }
+ if(n===1){
+  for(let i=0;i<4;i++){
+   if(i===3&&t>=2.55)continue
+   const [x,y]=c.runner(i),arrive=5.3+i*.48
+   const moving=t<arrive+(i===2?.33:.83)
+   const yaw=!moving?158:t<arrive-.55?-20:i===1&&t>arrive+.33?-120:0
+   if(stage)stage.actor(x,y,i===0?2:0,moving,i>0&&!moving,c,yaw)
+   else actor(X+x,Y+y,i===0?2:0,moving,i>0&&!moving)
+  }
+ }else if(n<=8)actor(X+96,Y+39.19,2)
+ if(n===1&&c.introTime>=2.55){
+  const age=c.introTime-2.55
+  const y=-78.38+(2.55-6.74)*117,x=96+(-y-140)*.38-22
+  const slide=1-Math.exp(-age*4)
+  if(stage)stage.put('Infantry_Story',x-13*slide,y+34*slide,1.04*UNIT_SCALE,-20,.02-.105*slide,'FallApart',age*24)
+  else for(let j=0;j<7;j++)box(X+x+Math.sin(3*j)*43*slide,Y+y+slide*(30+Math.cos(j)*32),13,12,j%2?'#61492c':'#796d31')
+ }
+ if(n<=5){
+  for(const m of c.swarm){
+   if(stage)stage.actor(m.x,m.y,1,m.moving,false,c,m.yaw)
+   else actor(X+m.x,Y+m.y,1,m.moving)
+  }
+ }
+ if(n<=5)for(const s of c.soldiers){
+  if(stage)stage.actor(s.x,s.y,0,false,true,c,s.yaw)
+  else actor(X+s.x,Y+s.y,0,false,true)
+ }
+ const rally=n>=9?110:0
+ let sx=X+62+run*296+fetch*322,sy=Y-125-run*686-fetch*639-rally*(1-fetch)
+ if(n>=9&&!F)actor(X+(rally?42:-5)+run*296,Y-(rally?96:62)-run*686-rally,2,n===1||n===20)
+ if(!F&&n>=9)actor(sx,sy,0,n===1||n===11,n>=3&&n!==11||n===2&&t>2)
+ if(!F&&n>=9)actor(X+12+run*296,Y-124-run*686-rally,0,n===1,n>=3)
+ if(n===11&&t>=3)for(let i=0;i<3;i++)box(sx,sy-15-i*8,43,8,'#965121')
+ if(n===15)for(let i=0;i<9;i++){
+ const d=n===15?.72-t*.12:run+.24
+ actor(X+55+d*296+(i%3-1)*47,Y-130-d*686-Math.floor(i/3)*59,1,true)
+ }
+ if(n===9){for(let i=0;i<16;i++)hex(ex+Math.sin(i*33)*t*24,ey-t*52+Math.cos(i)*38,Math.max(1,35-t*8),t<1?'#ffac36':'#48414188')}
+ if(n>=15&&!F){
+ actor(ex+66,ey+78,3,false,n>=21)
+ if(n<=16)for(let i=0;i<3;i++)box(ex+66,ey+78-(18+i*6)*UNIT_SCALE,40*UNIT_SCALE,4*UNIT_SCALE,'#d8a45a')
+ if(n>=17){actor(ex-108,ey+88+Math.max(0,4-t)*112*(n===17?1:0),0,n===17,true);actor(ex-22,ey+86,2)}
+ if(n>=19)actor(ex+132,ey+74+(n===19?Math.max(0,2-t)*90:0),4,n===19)
+ }
+ if(F){
+  const [a,b]=c.front,fx=a*96,fy=-b*39.19
+  const [u,v]=c.target.length?c.target:[a,b+2],tx=u*96,ty=-v*39.19
+  const angle=Math.atan2(tx-fx,(ty-fy)*1.414)*180/Math.PI
+  const travel=c.advanceTime>0?1-c.advanceTime/.48:0,px=fx+(tx-fx)*travel,py=fy+(ty-fy)*travel
+  if(stage&&c.slide>0&&c.target.length)stage.flipTile(tx,ty,1-c.slide/.92,true)
+  for(const dx of [-24,20]){
+   if(stage)stage.actor(px+dx,py+12,0,c.advanceTime>0,true,c,angle,c.volley>.34)
+   else actor(X+px+dx,Y+py+12,0,c.advanceTime>0,true)
+  }
+  if(c.target.length&&c.slide<=0){
+   for(let j=0;j<c.guards;j++){
+    const px=tx+(j%3-1)*35,py=ty-32*Math.floor(j/3)
+    if(stage)stage.actor(px,py,1,false,false,c,angle+180)
+    else actor(X+px,Y+py,1)
+   }
+   if(c.volleyHits){
+    this.volleySize=c.volleyHits;this.hitPlayed=false;g.combatSound?.('rifle')
+   }
+   const elapsed=.55-c.volley
+   if(stage&&this.volleySize&&elapsed<.33){
+    const project=(v       )=>Y+v*stage.projection
+    for(let j=0;j<2;j++){
+     const id=c.guards+j%this.volleySize,hx=tx+(id%3-1)*35,hy=ty-32*Math.floor(id/3)
+     const x=px+(j?20:-24),y=py+12
+     if(elapsed<.1)fireLight(g,X+x+(hx-x)*.38,project(y+(hy-y)*.38)-21,X+hx,project(hy)-18,elapsed*10,1,0)
+     else if(j<this.volleySize){
+      if(!this.hitPlayed)stage.fx.emit(hx,hy)
+      hitLight(g,X+hx,project(hy)-18,(elapsed-.1)/.23,1,false,id)
+     }
+    }
+    if(elapsed>=.1&&!this.hitPlayed){g.combatSound?.('kill');this.hitPlayed=true}
+   }
+   c.volleyHits=0
+   if(!stage&&c.volley>.34)g.line(X+fx-24,Y+fy-24,X+tx,Y+ty-22,5,'#ffda73')
+  }
+  for(const [i,j] of c.options()){
+   const x=X+i*96,y=Y-j*rowHalf
+   if(c.target.length)continue
+   L(x,y-9,j===20?'占领':j%4===0?'金币':'推进',21)
+   L(x,y+14,'−10',18)
+   this.hits.push([x,y,128,2*rowHalf,()=>c.march(i,j),true])
+  }
+ }
+ if(stage)stage.end()
+ }
+ const campHUD=n===3&&!!g.hud?.drawCamp?.(n,c.stock,c.wood,c.units,text[n].slice(0,this.full?999:Math.floor(t*30)))
+ if(campHUD)g.hudVisible=true
+ else{
+ R(16,24,688,89,'#202c2cef',16)
+ L(120,54,n<=3?'内城 · 营地':n>=17?'营救成功':F===2||n>=15?'02   突破包围':'01   营地防线',24)
+ L(120,88,'N-'+('0'+n).slice(-2),18,'#abbdad')
+ L(330,69,'金币  '+c.stock);L(474,69,'木头  '+c.wood);L(620,69,'步兵  '+(n===1?c.survivors:c.units))
+ }
+ if(F){
+ R(30,133,660,85,'#242924ee',12)
+ L(360,163,'占领丧尸基地     '+Math.floor((c.front[1]-3)*100/17)+'%',25)
+ R(64,191,592,9,'#514c40',4)
+ if(c.front[1]>3)R(64,191,592*(c.front[1]-3)/17,9,'#edaf55',4)
+ R(34,1065,652,137,'#192827f2',18)
+ L(360,1107,c.target.length?'清除守军 · 剩余 '+c.guards:'沿相邻地块推进，翻开红格占领基地',25)
+ L(360,1158,'翻格 10 金币   ·   经济格奖励 5–15   ·   自动迎击',22,'#ffda89')
+ }else{
+ const msg=text[n].slice(0,this.full?999:Math.floor(t*30))
+ if(text[n].includes('　')){
+  const [name]=text[n].split('　')
+  dialogue(g,name,storyLine(n),'',224,msg.length-name.length-1)
+ }else if(!campHUD){
+  R(24,1070,672,164,'#192827f2',18);R(47,1092,5,36,'#f5b84a')
+  L(151,1110,n<=3?'序章 · 撤离':n<=8?'营地引导':n===24?'试玩结束':'战地通讯',24,'#ffd585')
+  L(360,1156,msg.slice(0,24),24);L(360,1193,msg.slice(24),24)
+ }
+ if(n>=9&&wait[n])this.skipStory(()=>c.advance(),164)
+ if(n===24)button(360,940,220,69,'重新体验',()=>{const tone=this.c.tone;this.c=new Campaign();this.c.tone=tone})
+ else if(!wait[n]&&t>.5){
+ const a    ={3:[96,-39,'战斗'],12:[0,175,'加固  −20'],14:[96,-39,'建造  −20'],16:[62,-235,'战斗']}
+ const [dx,dy,label]=a[n],x=X+dx,y=Y+dy
+ if(n!==3&&n!==16)hex(x,y,56,'#ffdd6133')
+ const by=n<=4?988:y-147+6*Math.sin(T*5)
+ if(n>4)g.poly([[x-14,by+31],[x+14,by+31],[x,by+51]],'#ffd66d')
+ const fn=()=>{if([4,6,8].indexOf(n)>=0&&!this.full&&t*30<text[n].length)return;c.advance()}
+ if(n===3){
+  const cx=officer[0]+16,cy=officer[1]-165+4*Math.sin(T*5)
+  if(!g.actionMarker?.('Battle',cx,cy,.65)){
+   const shape=(r,k)=>g.poly(Array.from({length:6},(_,i)=>[cx+r*Math.sin(i*Math.PI/3),cy+r*Math.cos(i*Math.PI/3)]),k)
+   shape(48,'#56251a');shape(45,'#ffd16b');shape(40,'#b63e21')
+   for(const side of [-1,1]){
+    const sword=(points,k)=>g.poly(points.map(([a,b])=>[cx+side*a,cy+b]),k)
+    sword([[-23,18],[12,-18],[24,-24],[19,-11],[-17,24]],'#fff7d6')
+    sword([[-25,8],[-21,4],[-4,21],[-8,25]],'#ffba38')
+   }
+   g.poly([[cx-10,cy+45],[cx+10,cy+45],[cx,cy+56]],'#ffcf6a')
+  }
+  this.hits.push([cx,cy,96,104,fn])
+  return
+ }
+ button(x,by,203,66,label,fn,(n===14&&c.stock<20)?'#696960':'#b45822')
+ this.hits.push([x,y,107,82,fn])
+ }
+ }
+ if(c.ttl>0){R(81,936,558,68,'#32251eee',14);L(360,970,c.msg)}
+ }
+}
+
+
+
+
+
+const cv=document.querySelector('canvas'),ctx=cv.getContext('2d')
+const pics={}
+for(const role of ['Battle','Build','Skip','Panel','Officer','HeroA','Soldier']){
+ const pic=pics[role]=new Image()
+ pic.src='assets/resources/Dialogue/'+role+'.png'
+}
+const board=new Board({
+actionMarker(key,x,y,k){
+ if(!pics[key].naturalWidth)return false
+ ctx.drawImage(pics[key],x-80*k,y-82*k,160*k,188*k)
+ return true
+},
+skipPanel(x,y){
+ if(!pics.Skip.naturalWidth)return false
+ const scale=720/940
+ ctx.drawImage(pics.Skip,x-110*scale,y-72*scale,220*scale,144*scale)
+ return true
+},
+dialoguePanel(role,size){
+ if(!pics.Panel.naturalWidth)return false
+ if(pics[role]?.naturalWidth)ctx.drawImage(pics[role],role==='Officer'?24:696-size,989-size,size,size)
+ ctx.drawImage(pics.Panel,0,946,720,299)
+ return true
+},
+clear(){ctx.clearRect(0,0,720,1280)},
+rect(x,y,w,h,k,r){ctx.fillStyle=k;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()},
+poly(p,k){ctx.beginPath();for(let v of p)ctx.lineTo(...v);ctx.fillStyle=k;ctx.fill()},
+line(x,y,a,b,w,k){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.lineWidth=w;ctx.strokeStyle=k;ctx.stroke()},
+label(x,y,s,size,k,anchor=.5){ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=k;ctx.textAlign=anchor===0?'left':anchor===1?'right':'center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+})
+cv.onpointerdown=e=>{let r=cv.getBoundingClientRect();board.tap((e.clientX-r.left)*720/r.width,(e.clientY-r.top)*1280/r.height)}
+let prev=performance.now();function frame(now){board.draw(Math.min(.1,(now-prev)/1000));prev=now;requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script>

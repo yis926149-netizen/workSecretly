@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><g id="wood"><path d="M-6-9L13-22A11 11 0 0 1 26-4L6 9Z" fill="#ae5628"/><circle r="11.5" fill="#894122"/><circle r="8.5" fill="#ffca77"/><circle r="4" fill="#da843d"/></g></defs>
+<use href="#wood" x="13" y="41"/><use href="#wood" x="32" y="48"/><use href="#wood" x="23" y="28"/>
+</svg>

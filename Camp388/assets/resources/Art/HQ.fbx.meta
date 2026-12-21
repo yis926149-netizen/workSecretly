@@ -1,0 +1,343 @@
+{
+  "ver": "2.3.14",
+  "importer": "fbx",
+  "imported": true,
+  "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a",
+  "files": [],
+  "subMetas": {
+    "96763": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@96763",
+      "displayName": "",
+      "id": "96763",
+      "name": "Hexagonal_Walls.mesh",
+      "userData": {
+        "gltfIndex": 3,
+        "triangleCount": 6912
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "8bfa9": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@8bfa9",
+      "displayName": "",
+      "id": "8bfa9",
+      "name": "Canvas_Hex_Roof.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 3344
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "d33e3": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@d33e3",
+      "displayName": "",
+      "id": "d33e3",
+      "name": "Canvas_Panel_Seams.mesh",
+      "userData": {
+        "gltfIndex": 1,
+        "triangleCount": 864
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f2cbd": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@f2cbd",
+      "displayName": "",
+      "id": "f2cbd",
+      "name": "Entrance_Frame.mesh",
+      "userData": {
+        "gltfIndex": 2,
+        "triangleCount": 324
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "2f6d1": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@2f6d1",
+      "displayName": "",
+      "id": "2f6d1",
+      "name": "Cube.mesh",
+      "userData": {
+        "gltfIndex": 4,
+        "triangleCount": 12
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "9468f": {
+      "importer": "gltf-mesh",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@9468f",
+      "displayName": "",
+      "id": "9468f",
+      "name": "Roof_Hex_Crown.mesh",
+      "userData": {
+        "gltfIndex": 5,
+        "triangleCount": 168
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "48b02": {
+      "importer": "gltf-embeded-image",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@48b02",
+      "displayName": "",
+      "id": "48b02",
+      "name": "base_color_texture.image",
+      "userData": {
+        "gltfIndex": 0,
+        "fixAlphaTransparencyArtifacts": true,
+        "hasAlpha": false,
+        "type": "texture"
+      },
+      "ver": "1.0.3",
+      "imported": true,
+      "files": [
+        ".json",
+        ".png"
+      ],
+      "subMetas": {}
+    },
+    "7d6ab": {
+      "importer": "texture",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@7d6ab",
+      "displayName": "",
+      "id": "7d6ab",
+      "name": "base_color_texture.texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "9b88a525-cb36-454a-a06d-e2210e86b61a@48b02"
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "c3bf9": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@c3bf9",
+      "displayName": "",
+      "id": "c3bf9",
+      "name": "Roof | Sand Canvas.material",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "538a2": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@538a2",
+      "displayName": "",
+      "id": "538a2",
+      "name": "Canvas | Molded Seams.material",
+      "userData": {
+        "gltfIndex": 1
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "04944": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@04944",
+      "displayName": "",
+      "id": "04944",
+      "name": "Entrance | Dark Umber Olive.material",
+      "userData": {
+        "gltfIndex": 2
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "e68ca": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@e68ca",
+      "displayName": "",
+      "id": "e68ca",
+      "name": "Wall | Olive 1.material",
+      "userData": {
+        "gltfIndex": 3
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "50a5b": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@50a5b",
+      "displayName": "",
+      "id": "50a5b",
+      "name": "Wall | Olive 2.material",
+      "userData": {
+        "gltfIndex": 4
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "5baaf": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@5baaf",
+      "displayName": "",
+      "id": "5baaf",
+      "name": "Wall | Olive 3.material",
+      "userData": {
+        "gltfIndex": 5
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "680ac": {
+      "importer": "gltf-material",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@680ac",
+      "displayName": "",
+      "id": "680ac",
+      "name": "Supply Crate | Ochre.material",
+      "userData": {
+        "gltfIndex": 6
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "7d4cd": {
+      "importer": "gltf-scene",
+      "uuid": "9b88a525-cb36-454a-a06d-e2210e86b61a@7d4cd",
+      "displayName": "",
+      "id": "7d4cd",
+      "name": "HQ.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [
+      {
+        "name": "base_color_texture",
+        "uri": "9b88a525-cb36-454a-a06d-e2210e86b61a@48b02"
+      }
+    ],
+    "fbx": {
+      "smartMaterialEnabled": true
+    },
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@8bfa9",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@d33e3",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@f2cbd",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@96763",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@2f6d1",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@9468f"
+      ],
+      "skeletons": [],
+      "textures": [
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@7d6ab"
+      ],
+      "materials": [
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@c3bf9",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@538a2",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@04944",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@e68ca",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@50a5b",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@5baaf",
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@680ac"
+      ],
+      "scenes": [
+        "9b88a525-cb36-454a-a06d-e2210e86b61a@7d4cd"
+      ]
+    }
+  }
+}
